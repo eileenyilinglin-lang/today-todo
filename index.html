@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<!-- 網頁安裝版（iPhone「加入主畫面」）：圖示、全螢幕。安卓 App 裡這幾行沒作用 -->
+<!-- 網頁安裝版（iPhone、安卓「加到主畫面」）：圖示、全螢幕。安卓 App 裡這幾行沒作用 -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -181,9 +181,9 @@
     box-shadow: inset 0 2.5px 1px rgba(255, 255, 255, .3),
       inset 0 4px 5px rgba(255, 255, 255, .4), inset 3px 0 5px rgba(255, 255, 255, .2),
       inset 0 -8px 4px var(--btn-lo), inset -3px 0 5px color-mix(in srgb, var(--btn-lo) 50%, transparent),
-      0 1px 1px rgba(60, 50, 20, .28), 0 6px 9px rgba(60, 50, 20, .24); }
+      0 6px 9px rgba(60, 50, 20, .22); }
   .push:active, .dl button:active, .dl button.down { transform: translateY(3px) scale(.98);
-    box-shadow: inset 0 3px 5px rgba(255, 255, 255, .3), inset 0 -5px 4px var(--btn-lo), 0 1px 2px rgba(60, 50, 20, .28); }
+    box-shadow: inset 0 3px 5px rgba(255, 255, 255, .3), inset 0 -5px 4px var(--btn-lo), 0 2px 4px rgba(60, 50, 20, .14); }
   .dl button { border-radius: 18px; padding: 9px 18px 14px; }
   .pushrow { display: flex; justify-content: center; gap: 18px; padding: 4px 0 8px; }
   .push.round { width: 64px; height: 64px; border-radius: 50%; padding: 0 0 2px; font-size: 16px; }
@@ -198,14 +198,15 @@
   #toyBtn { display: block; position: relative; margin: 26px auto 30px; width: 136px; height: 136px; border-radius: 50%; border: 0; padding: 0; background: none;
     touch-action: none; -webkit-tap-highlight-color: transparent; outline: 0; will-change: transform; transition: transform .17s ease-out; }
   #toyBtn::before, #toyBtn::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--btn); }
-  #toyBtn::after { box-shadow: inset 0 5px 9px rgba(255, 255, 255, .3), inset 0 -7px 6px var(--btn-lo), 0 1px 2px rgba(60, 50, 20, .28); }
+  #toyBtn::after { box-shadow: inset 0 5px 9px rgba(255, 255, 255, .3), inset 0 -7px 6px var(--btn-lo), 0 2px 5px rgba(60, 50, 20, .14); }
   #toyBtn::before { z-index: 1; will-change: opacity; transition: opacity .17s ease-out;
     box-shadow: inset 0 3px 1px rgba(255, 255, 255, .3),
       inset 0 8px 10px rgba(255, 255, 255, .4), inset 6px 0 10px rgba(255, 255, 255, .2),
       inset 0 -15px 8px var(--btn-lo), inset -6px 0 10px color-mix(in srgb, var(--btn-lo) 50%, transparent),
-      0 2px 2px rgba(60, 50, 20, .28), 0 12px 16px rgba(60, 50, 20, .24); }
+      0 12px 16px rgba(60, 50, 20, .22); }
   #toyBtn.down { transform: translateY(9px) scale(.95, .92); transition-duration: .05s; }
   #toyBtn.down::before { opacity: 0; transition-duration: .05s; }
+  .dl { gap: 13px; padding: 4px 6px 8px; justify-items: center; }
   .pc { padding: 7px 0; border-bottom: 1px solid var(--line); }
   .pc:last-child { border-bottom: 0; }
   .sw { display: flex; gap: 9px; margin-top: 7px; }
@@ -278,8 +279,12 @@
   #tourBox::before { content: ""; position: absolute; left: var(--tx, 40px); top: -12.5px; width: 20px; height: 20px; background: var(--bg);
     border: 2.5px solid var(--accent); border-right-color: transparent; border-bottom-color: transparent; transform: rotate(45deg) skew(14deg, 14deg); border-radius: 3px 0 0 0; }
   #tourBox.tup::before { top: auto; bottom: -12.5px; transform: rotate(225deg) skew(14deg, 14deg); }
-  .tfoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; position: relative; }
-  .tfoot span { font-size: 12.5px; color: var(--muted); margin-right: auto; }
+  .tfoot { display: flex; flex-direction: row-reverse; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; position: relative; }
+  .tfoot span { font-size: 12.5px; color: var(--muted); margin-left: auto; }
+  body.pos-center .tfoot { flex-direction: row; justify-content: center; }
+  body.pos-center .tfoot span { position: absolute; left: 0; margin: 0; }
+  body.pos-right .tfoot { flex-direction: row; }
+  body.pos-right .tfoot span { margin: 0 auto 0 0; }
   .tfoot button { font-size: 15px; font-weight: 700; border-radius: 10px; padding: 8px 18px; background: #fff; color: var(--muted); border: 1px solid var(--line); }
   #tourNext { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -352,9 +357,9 @@
     <div class="hint" style="margin-top:0">和安卓 App 的差別：</div>
     <ul class="wn">
       <li>不會跳通知。</li>
-      <li>匯出會打開 iPhone 的分享選單，選「儲存到檔案」就能存備份。</li>
-      <li>資料只存在這支手機的瀏覽器裡。刪掉主畫面的圖示、清除 Safari 網站資料，或很久沒打開，資料都可能被清掉，請定期用「匯出」備份。</li>
-      <li id="wnAdd">還沒加到主畫面的話：用 Safari 開這個網址，點分享 →「加入主畫面」。</li>
+      <li id="wnOut"></li>
+      <li>資料只存在這支手機的瀏覽器裡。刪掉主畫面的圖示、清除瀏覽器的網站資料，或很久沒打開，資料都可能被清掉，請定期用「匯出」備份。</li>
+      <li id="wnAdd"></li>
     </ul>
   </div>
   <h2>關於</h2>
@@ -894,7 +899,7 @@ toyBtn.addEventListener("contextmenu", e => e.preventDefault());
 
 // ---- 開發紀錄（新的版本加在最上面） ----
 const LOG = [
-  ["1.10", "2026/12/3", ["新增 iPhone 網頁安裝版", "按鈕連按的手感更即時"]],
+  ["1.10", "2026/12/3", ["新增網頁安裝版（iPhone、安卓）", "按鈕連按的手感更即時"]],
   ["1.9", "2026/12/3", ["使用教學可以實際操作，加入新增、側邊欄、設定的說明", "分類可以選要不要放在側邊欄", "貼上備份文字改成彈窗", "近期預告：有開始日的事項只列開始日", "篩選後都完成時，提示其他分類還有待辦", "功能和按鈕上的字不能選取"]],
   ["1.8", "2026/12/3", ["複製只複製畫面上顯示的事項", "「提醒日」改名「開始日」", "按鈕位置在左下時，加入在左、取消在右；取消會清空輸入", "分類篩選一併套用到近期預告、已完成紀錄", "新增按鈕、使用教學、開發紀錄"]],
   ["1.7", "2026/12/2", ["匯出／匯入選單改成霧面軟墊按鈕，顏色跟著整體色調", "按鈕先按下去再執行", "複製文字改用半形符號、減少空行"]],
@@ -1038,6 +1043,10 @@ ntHour.onchange = () => { M.notify.hour = +ntHour.value; save(); showNotify(); }
 showNotify();
 if (!hasApp()) {
   $("webNote").style.display = "block";
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);   // 說明依手機顯示：iPhone 用 Safari，安卓用 Chrome
+  $("wnOut").textContent = ios ? "匯出會打開 iPhone 的分享選單，選「儲存到檔案」就能存備份。" : "匯出會打開手機的分享選單，可以存成檔案或傳給別人。";
+  $("wnAdd").textContent = ios ? "還沒加到主畫面的話：用 Safari 開這個網址，點分享 →「加入主畫面」。"
+    : "還沒加到主畫面的話：用 Chrome 開這個網址，點右上角 ⋮ →「加到主畫面」或「安裝應用程式」。";
   if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) $("wnAdd").style.display = "none";   // 已經加到主畫面
 }
 applyTheme(); applyCal();
