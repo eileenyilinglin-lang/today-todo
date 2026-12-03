@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<!-- 網頁安裝版（iPhone「加入主畫面」）：圖示、全螢幕。安卓 App 裡這幾行沒作用 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="今日待辦">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fffdf4">
+<title>今日待辦</title>
+<style>
+  /* 手機版：版型、配色沿用電腦的便利貼（今日待辦.html），事項由 Eileen 自己在手機上新增，資料只存在手機裡 */
+  :root {
+    --bg: #fffdf4; --card: #ffffff; --ink: #3b3b40; --muted: #9c9ca3; --line: #f6edc6;
+    --accent: #f7cd4d; --accent-ink: #8a6508; --accent-soft: #fff2c2;
+    --tag: #ffe894; --tag-ink: #96700a;
+    --done: #76d45c; --pause: #4f9a8f; --pause-soft: #dcf3ee; --later: #8f7fc4; --later-soft: #ece8fa;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  input, textarea, .title, .detail, .hist { user-select: text; -webkit-user-select: text; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15.5px/1.4 "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  }
+  main { max-width: 560px; margin: 0 auto;
+    padding: calc(12px + env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom)); }
+  header { display: flex; align-items: center; gap: 8px; }
+  h1 { font-size: 19px; margin: 0; white-space: nowrap; }
+  h1 span { color: var(--muted); font-weight: 400; font-size: 14px; margin-left: 6px; }
+  .count { color: var(--muted); font-size: 13px; margin-left: auto; white-space: nowrap; }
+  button { font: inherit; cursor: pointer; }
+  header button { font-size: 13.5px; font-weight: 700; border: 0; border-radius: 9px; padding: 7px 12px; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+  .bar { height: 6px; background: #fff; border-radius: 3px; overflow: hidden; margin: 8px 0 2px; }
+  .bar i { display: block; height: 100%; width: 100%; transition: clip-path .3s;
+    clip-path: inset(0 calc(100% - var(--p, 0%)) 0 0);
+    background: linear-gradient(90deg, #ffb9b3, #ffd3a1, #ffe680, #bdeab5, #b1dcf7, #d5c6f5); }
+  #msg { font-size: 12.5px; color: var(--pause); text-align: right; min-height: 0; }
+
+  .sec { font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .08em; margin: 10px 4px 4px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .card.todo { border: 2.5px solid var(--accent); box-shadow: 0 2px 8px rgba(60, 50, 20, .08); }
+  .item { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 10px; align-items: start; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  .item:last-child { border-bottom: 0; }
+  .item input[type=checkbox] {
+    appearance: none; -webkit-appearance: none; width: 26px; height: 26px; margin: 0;
+    border: 1.5px solid #e2dcbf; border-radius: 7px; background: #fff center / 100% no-repeat;
+  }
+  .item input[type=checkbox]:checked {
+    border-color: var(--accent); background-color: var(--accent);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.3 8.4l3.2 3.1 6.2-6.9' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+  .text { min-width: 0; padding-top: 2px; display: flex; align-items: flex-start; }
+  .text > .proj { flex: none; margin-top: 3px; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tt { min-width: 0; flex: 1; }
+  .title { font-weight: 600; overflow-wrap: anywhere; }
+  .proj { display: inline-block; background: var(--tag); color: var(--tag-ink); font-size: 12px; font-weight: 700; padding: 0 7px; border-radius: 7px; margin-right: 6px; vertical-align: 1px; }
+  .detail { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item.open .detail { white-space: normal; overflow-wrap: anywhere; }
+  .ctl { display: flex; gap: 5px; padding-top: 1px; }
+  .ctl button { font-size: 12.5px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 8px; padding: 4px 7px; white-space: nowrap; }
+  .ctl button.on[data-v=paused] { background: var(--pause-soft); color: var(--pause); border-color: transparent; font-weight: 700; }
+  .ctl button.on[data-v=later] { background: var(--later-soft); color: var(--later); border-color: transparent; font-weight: 700; }
+  .more { display: none; grid-column: 2 / 4; margin-top: 7px; }
+  .item.open .more { display: block; }
+  .ops { display: flex; gap: 14px; justify-content: flex-end; margin-top: 6px; }
+  .ops button { font-size: 12.5px; color: var(--muted); background: none; border: 0; padding: 4px 2px; }
+  input[type=text], textarea {
+    font: inherit; font-size: 15px; color: var(--ink); background: #fffef6;
+    border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; width: 100%;
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .item.done .title { text-decoration: line-through; color: var(--muted); font-weight: 400; }
+  .item.done .ctl { display: none; }
+  .item.done .proj { opacity: .5; }
+  .item.paused .title { color: var(--muted); font-weight: 400; }
+  .item.paused .proj, .item.paused .detail { opacity: .6; }
+  .item.later { background: #fafafa; }
+  .item.later .text, .item.later input[type=checkbox] { opacity: .45; }
+  .cheer { text-align: center; padding: 16px; margin-top: 10px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 12px; }
+  .empty { text-align: center; padding: 22px 12px; margin-top: 10px; color: var(--muted); font-size: 14px; border: 1.5px dashed var(--line); border-radius: 12px; }
+
+  /* 新增／編輯表單 */
+  .form { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 6px; }
+  .form .ft { grid-column: 2 / 4; }
+  .form .fd { grid-column: 1 / 3; }
+  .form button.go { font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; padding: 0 14px; background: var(--accent); color: var(--accent-ink); }
+  /* 新增事項：左下角的＋按鈕（Eileen 用左手）＋從下方滑出的卡片 */
+  main { padding-bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+  #fab { position: fixed; left: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; border: 0;
+    background: var(--accent); color: #fff; font-size: 34px; font-weight: 400; line-height: 1; box-shadow: 0 4px 12px rgba(107, 82, 0, .28); }
+  body.nav #fab, body.set #fab, body.sheet #fab { display: none; }
+  #sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92%; overflow-y: auto; background: var(--bg);
+    border-radius: 18px 18px 0 0; border-top: 2.5px solid var(--accent); padding: 14px 14px calc(16px + env(safe-area-inset-bottom));
+    transform: translateY(105%); transition: transform .22s; box-shadow: 0 -4px 18px rgba(107, 82, 0, .14); }
+  body.sheet #scrim { opacity: 1; pointer-events: auto; }
+  body.sheet #sheet { transform: none; }
+  #sheet h2 { font-size: 15px; margin: 0 2px 10px; }
+  #sheet .opt { display: grid; }
+  .acts { grid-column: 1 / 4; display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+  .acts button { font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; padding: 9px 20px; }
+  .acts .no { background: #fff; color: var(--muted); border: 1px solid var(--line); }
+  .acts .yes { background: var(--accent); color: var(--accent-ink); }
+  .acts .yes.danger { background: #f6a49c; color: #7a241c; }
+  /* 自己畫的確認框（取代系統的 confirm，系統的會顯示 file://） */
+  #ask { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 28px; background: rgba(59, 59, 64, .32); }
+  body.ask #ask { display: flex; }
+  #ask .box { width: 100%; max-width: 330px; background: var(--bg); border: 2.5px solid var(--accent); border-radius: 16px; padding: 18px 16px 14px;
+    box-shadow: 0 6px 24px rgba(107, 82, 0, .2); }
+  #askText { white-space: pre-line; font-size: 15.5px; line-height: 1.5; overflow-wrap: anywhere; margin-bottom: 14px; }
+  .chips { grid-column: 1 / 4; display: flex; flex-wrap: wrap; gap: 5px; }
+  .chips button { background: var(--tag); color: var(--tag-ink); font-size: 12px; font-weight: 700; padding: 2px 9px; border: 0; border-radius: 8px; }
+  .edit { grid-column: 1 / 4; }
+  .edit .ops { margin-top: 2px; grid-column: 1 / 4; }
+
+  details { margin-top: 12px; }
+  summary { font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .08em; margin: 0 4px 5px; }
+  .hist { padding: 6px 10px; font-size: 13px; color: var(--muted); }
+  .hist div { padding: 3px 0; overflow-wrap: anywhere; }
+  .hist b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+  #out { display: none; margin-top: 10px; min-height: 120px; }
+  /* 到期／開始／重複 */
+  .chip { display: inline-block; font-size: 11.5px; font-weight: 700; padding: 0 6px; border-radius: 8px; margin-left: 5px; vertical-align: 1px; white-space: nowrap; }
+  .chip.due { background: #ffe4e1; color: #e0736a; }
+  .chip.soon { background: #f4f1e6; color: #8c8c93; }
+  .chip.rep { background: #e0effc; color: #5b93c9; }
+  .chip.rem { background: var(--later-soft); color: var(--later); }
+  .item.done .chip, .item.paused .chip { opacity: .5; }
+  .item.future { background: #fafafa; }
+  .item.future .text, .item.future input[type=checkbox] { opacity: .5; }
+  .optbtn { grid-column: 1 / 4; justify-self: start; font-size: 12.5px; color: var(--muted); background: none; border: 0; padding: 2px; }
+  .opt { grid-column: 1 / 4; display: none; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; font-size: 13px; color: var(--muted); }
+  .form.more-on .opt, .edit .opt { display: grid; }
+  input[type=date], select.f { font: inherit; font-size: 14.5px; color: var(--ink); background: #fffef6; border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; width: 100%; min-height: 36px; }
+  /* 近期預告（同電腦版）：日期｜事項 */
+  .up { padding: 6px 10px; }
+  .up div { display: grid; grid-template-columns: 78px 1fr; gap: 8px; padding: 3px 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .up b { color: var(--ink); font-weight: 600; }
+  .cat-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .cat-row:last-child { border-bottom: 0; }
+  /* 側邊操作欄 */
+  #gear { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 22px; padding: 10px 12px; font-size: 15px; font-weight: 700;
+    color: var(--accent-ink); background: var(--accent-soft); border: 0; border-radius: 10px; }
+  #settings { position: fixed; top: 0; bottom: 0; left: 0; width: 82%; max-width: 330px; background: var(--bg); overflow-y: auto;
+    padding: calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-102%); transition: transform .22s; border-right: 2.5px solid var(--accent); }
+  #setBack { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--accent-ink); background: none; border: 0; padding: 2px 0 12px; }
+  .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
+  .switch { appearance: none; -webkit-appearance: none; width: 46px; height: 26px; border-radius: 13px; background: #e6e2d0; position: relative; margin: 0; transition: background .15s; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+  .switch:checked { background: var(--accent); }
+  .switch:checked::after { transform: translateX(20px); }
+  body.set #scrim { opacity: 1; pointer-events: auto; }
+  body.set #settings { transform: none; }
+  #settings h2 { font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .08em; margin: 16px 2px 6px; }
+  #settings h2:first-child { margin-top: 0; }
+  #settings select { font: inherit; font-size: 15px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; }
+  #settings .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  #menu { background: none; color: var(--ink); padding: 2px 4px 2px 0; font-size: 23px; line-height: 1; font-weight: 400; }
+  #scrim { position: fixed; inset: 0; background: rgba(59, 59, 64, .28); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  #drawer { position: fixed; top: 0; bottom: 0; left: 0; width: 82%; max-width: 330px; background: var(--bg); overflow-y: auto;
+    padding: calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
+    transform: translateX(-102%); transition: transform .22s; box-shadow: 4px 0 18px rgba(107, 82, 0, .12); border-right: 2.5px solid var(--accent); }
+  body.nav #scrim { opacity: 1; pointer-events: auto; }
+  body.nav #drawer { transform: none; }
+  #drawer h2 { font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .08em; margin: 16px 2px 6px; }
+  #drawer h2:first-child { margin-top: 0; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; }
+  .seg button, .dl button { font-size: 14px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 6px 12px; }
+  .seg button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
+  .dl { display: grid; gap: 6px; }
+  /* 設定裡的動作按鈕：實心淡主色、粗體置中，和輸入欄位區分開 */
+  /* 霧面軟墊按鈕：不要亮面、不要分兩層、不要整片漸層。單一塊軟墊：柔和上亮，下緣一圈收得比較窄、比較深的暗邊（像圓角轉下去），頂面上緣一條很細很淡的反光 */
+  .push, .dl button { font-size: 16px; font-weight: 700; text-align: center; color: var(--btn-ink); border: 0; background: var(--btn);
+    transition: transform .08s, box-shadow .08s;
+    box-shadow: inset 0 2.5px 1px rgba(255, 255, 255, .3),
+      inset 0 4px 5px rgba(255, 255, 255, .4), inset 3px 0 5px rgba(255, 255, 255, .2),
+      inset 0 -8px 4px var(--btn-lo), inset -3px 0 5px color-mix(in srgb, var(--btn-lo) 50%, transparent),
+      0 1px 1px rgba(60, 50, 20, .28), 0 6px 9px rgba(60, 50, 20, .24); }
+  .push:active, .dl button:active, .dl button.down { transform: translateY(3px) scale(.98);
+    box-shadow: inset 0 3px 5px rgba(255, 255, 255, .3), inset 0 -5px 4px var(--btn-lo), 0 1px 2px rgba(60, 50, 20, .28); }
+  .dl button { border-radius: 18px; padding: 9px 18px 14px; }
+  .pushrow { display: flex; justify-content: center; gap: 18px; padding: 4px 0 8px; }
+  .push.round { width: 64px; height: 64px; border-radius: 50%; padding: 0 0 2px; font-size: 16px; }
+  .rows { display: grid; gap: 8px; }
+  .rowbtn { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px; font-size: 15px; font-weight: 700; text-align: left;
+    color: var(--accent-ink); background: var(--accent-soft); border: 0; border-radius: 10px; }
+  .rowbtn .pop { margin-left: auto; opacity: .75; }
+  .rows.r3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .rows.r3 .rowbtn { padding: 10px 9px; gap: 4px; }
+  /* 可愛的按鈕：一顆沒寫字的圓形軟墊。手指一碰就扁、放開就彈回；連按時還沒彈完又被壓下去。
+     只動 transform 和 opacity（陰影不做動畫，手機上才不會卡）：::after 是壓扁的樣子，::before 是鼓起來的樣子，蓋在上面淡出 */
+  #toyBtn { display: block; position: relative; margin: 26px auto 30px; width: 136px; height: 136px; border-radius: 50%; border: 0; padding: 0; background: none;
+    touch-action: none; -webkit-tap-highlight-color: transparent; outline: 0; will-change: transform; transition: transform .17s ease-out; }
+  #toyBtn::before, #toyBtn::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--btn); }
+  #toyBtn::after { box-shadow: inset 0 5px 9px rgba(255, 255, 255, .3), inset 0 -7px 6px var(--btn-lo), 0 1px 2px rgba(60, 50, 20, .28); }
+  #toyBtn::before { z-index: 1; will-change: opacity; transition: opacity .17s ease-out;
+    box-shadow: inset 0 3px 1px rgba(255, 255, 255, .3),
+      inset 0 8px 10px rgba(255, 255, 255, .4), inset 6px 0 10px rgba(255, 255, 255, .2),
+      inset 0 -15px 8px var(--btn-lo), inset -6px 0 10px color-mix(in srgb, var(--btn-lo) 50%, transparent),
+      0 2px 2px rgba(60, 50, 20, .28), 0 12px 16px rgba(60, 50, 20, .24); }
+  #toyBtn.down { transform: translateY(9px) scale(.95, .92); transition-duration: .05s; }
+  #toyBtn.down::before { opacity: 0; transition-duration: .05s; }
+  .pc { padding: 7px 0; border-bottom: 1px solid var(--line); }
+  .pc:last-child { border-bottom: 0; }
+  .sw { display: flex; gap: 9px; margin-top: 7px; }
+  .sw button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; padding: 0; box-shadow: 0 0 0 1px var(--line); }
+  .sw button.on { box-shadow: 0 0 0 2.5px var(--ink); }
+  #fnote { display: none; font-size: 12.5px; color: var(--accent-ink); background: var(--accent-soft); border: 0; border-radius: 9px; padding: 5px 10px; margin-top: 8px; width: 100%; text-align: left; }
+  #io { display: none; margin-top: 8px; min-height: 130px; font-size: 12.5px; }
+  body.imdlg #imDlg { display: flex; }
+  #imText { width: 100%; min-height: 150px; font-size: 12.5px; }
+  #dmsg { font-size: 12.5px; color: var(--pause); min-height: 18px; margin-top: 6px; }
+  .sec .proj { font-size: 12.5px; letter-spacing: 0; }
+  /* 進度框下面一排：左邊 告一段落／改天，右邊 修改／刪除 */
+  .row2 { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
+  .row2 .ctl { padding: 0; }
+  .row2 .ops { margin: 0 0 0 auto; }
+  .chip.pause { background: var(--pause-soft); color: var(--pause); }
+  /* 「未開始」預設收合 */
+  details.grp { margin-top: 0; }
+  details.grp > summary { margin: 10px 4px 4px; }
+  input, textarea { caret-color: var(--sub, #4DB2E6); }
+  /* 按鈕位置（設定可選左下／中間／右下，預設左下）：＋按鈕與各彈窗的按鈕列 */
+  .acts { flex-direction: row-reverse; justify-content: flex-end; }   /* 左下：主要按鈕（加入／確定）在最左、取消在右 */
+  body.pos-center .acts { flex-direction: row; justify-content: center; }
+  body.pos-right .acts { flex-direction: row; justify-content: flex-end; }
+  body.pos-center #fab { left: 50%; margin-left: -29px; }
+  body.pos-right #fab { left: auto; right: 18px; }
+  /* 置中的彈窗：分類設定、匯出／匯入選單 */
+  .modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 22px; background: rgba(59, 59, 64, .32); }
+  body.catdlg #catDlg, body.pick #pick, body.toy #toy { display: flex; }
+  .modal .box { width: 100%; max-width: 340px; max-height: 88%; overflow-y: auto; background: var(--bg); border: 2.5px solid var(--accent); border-radius: 16px;
+    padding: 16px 14px 14px; box-shadow: 0 6px 24px rgba(60, 50, 20, .2); }
+  .modal h3 { font-size: 16px; margin: 0 2px 8px; }
+  .modal .hint { font-size: 12.5px; color: var(--muted); margin: 0 2px 8px; }
+  .modal .acts { margin-top: 14px; }
+  .cr { border-bottom: 1px solid var(--line); padding: 8px 0; }
+  .cr-top { display: flex; align-items: center; gap: 8px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .cr.drag { background: var(--accent-soft); border-radius: 10px; border-bottom-color: transparent; box-shadow: 0 3px 10px rgba(60, 50, 20, .22); position: relative; z-index: 1; }
+  .cr.drag .cr-top { padding: 0 6px; }
+  .cr-top .proj { font-size: 13.5px; padding: 1px 9px; margin: 0; }
+  .cr-lab { margin-left: auto; font-size: 12px; color: var(--muted); }
+  .cr-lab2 { font-size: 12px; color: var(--muted); margin-left: 4px; }
+  .cr-top .switch { width: 40px; height: 24px; }
+  .cr-top .switch::after { width: 18px; height: 18px; }
+  .cr-top .switch:checked::after { transform: translateX(16px); }
+  .cr-more { margin-top: 8px; }
+  .cr-more .ops { justify-content: flex-start; }
+  .fmsg { font-size: 12.5px; color: var(--pause); min-height: 18px; margin-top: 6px; }
+  #vcats button { color: var(--muted); }
+  .wn { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .rows.r2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  /* 開發紀錄 */
+  body.logdlg #logDlg { display: flex; }
+  .lg { padding: 8px 2px; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+  .lg:last-child { border-bottom: 0; }
+  .lg b { font-size: 14.5px; }
+  .lg span { color: var(--muted); margin-left: 8px; font-size: 12.5px; }
+  .lg ul { margin: 4px 0 0; padding-left: 18px; }
+  /* 使用教學：把要介紹的地方框起來，氣泡框伸出一個尖角指向它。框內可以實際操作，框外用四塊透明擋板擋住 */
+  #tour { position: fixed; inset: 0; display: none; z-index: 60; pointer-events: none; }
+  body.tour #tour { display: block; }
+  .tb { position: absolute; pointer-events: auto; }
+  #tourHole { position: absolute; border-radius: 14px; border: 2.5px solid var(--accent); box-shadow: 0 0 0 9999px rgba(59, 59, 64, .4); pointer-events: none; }
+  #tour.none #tourHole { border-width: 0; }
+  #tour.none #tourBox::before { display: none; }
+  #tour.wait #tourHole, #tour.wait #tourBox { visibility: hidden; }
+  #tourText { position: relative; }
+  /* 氣泡框：和置中彈窗（開發紀錄）同一套樣式 */
+  #tourBox { pointer-events: auto; position: absolute; left: 12px; right: 12px; max-width: 340px; margin: 0 auto; background: var(--bg); color: var(--ink); border: 2.5px solid var(--accent); border-radius: 16px;
+    padding: 13px 14px 12px; font-size: 15px; line-height: 1.6; box-shadow: 0 6px 24px rgba(60, 50, 20, .2); }
+  #tourBox::before { content: ""; position: absolute; left: var(--tx, 40px); top: -12.5px; width: 20px; height: 20px; background: var(--bg);
+    border: 2.5px solid var(--accent); border-right-color: transparent; border-bottom-color: transparent; transform: rotate(45deg) skew(14deg, 14deg); border-radius: 3px 0 0 0; }
+  #tourBox.tup::before { top: auto; bottom: -12.5px; transform: rotate(225deg) skew(14deg, 14deg); }
+  .tfoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; position: relative; }
+  .tfoot span { font-size: 12.5px; color: var(--muted); margin-right: auto; }
+  .tfoot button { font-size: 15px; font-weight: 700; border-radius: 10px; padding: 8px 18px; background: #fff; color: var(--muted); border: 1px solid var(--line); }
+  #tourNext { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <button id="menu" aria-label="選單">☰</button>
+    <h1>今日待辦<span id="day"></span></h1>
+    <div class="count" id="count"></div>
+    <button id="copy">複製</button>
+  </header>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="msg"></div>
+
+  <button id="fnote"></button>
+  <div id="list"></div>
+
+  <details id="upbox" open>
+    <summary>近期預告</summary>
+    <div class="card"><div class="up" id="up"></div></div>
+  </details>
+  <details id="histbox">
+    <summary>已完成紀錄</summary>
+    <div class="card"><div class="hist" id="hist"></div></div>
+  </details>
+  <textarea id="out" readonly></textarea>
+</main>
+<div id="scrim"></div>
+<aside id="drawer">
+  <h2>顯示方式</h2>
+  <div class="seg" id="vgroup"><button data-k="status">依狀態</button><button data-k="project">依分類</button></div>
+  <h2>篩選</h2>
+  <div class="seg" id="vfilter"><button data-k="all">全部</button><button data-k="todo">待辦</button><button data-k="paused">告一段落</button><button data-k="done">已完成</button><button data-k="later">改天</button><button data-k="future">未開始</button></div>
+  <h2>顯示的分類</h2>
+  <div class="seg" id="vcats"></div>
+  <button id="gear"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>設定</button>
+</aside>
+<aside id="settings">
+  <button id="setBack"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>返回</button>
+  <h2>整體色調</h2>
+  <div class="sw" id="themes" style="margin:2px 0 4px"></div>
+  <h2>輔色</h2>
+  <div class="sw" id="cals" style="margin:2px 0 4px"></div>
+  <div class="hint">日曆、打字游標顏色等等。</div>
+  <h2>分類</h2>
+  <div class="rows"><button class="rowbtn" id="catBtn">分類設定<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button></div>
+  <h2>按鈕位置</h2>
+  <div class="seg" id="posSeg"><button data-k="left">左下</button><button data-k="center">中間</button><button data-k="right">右下</button></div>
+  <div class="hint">＋ 按鈕和彈窗裡的「加入、取消」靠哪一邊。左下時加入在左、取消在右。</div>
+  <h2>換日時間</h2>
+  <select id="dayStart"></select>
+  <div class="hint">過了這個時間才算新的一天。換日是自動的：完成的收進「已完成紀錄」，告一段落和改天的回到待辦。</div>
+  <h2>手機通知</h2>
+  <div class="sw-row"><span>開始日、到期日當天通知</span><input type="checkbox" class="switch" id="ntOn"></div>
+  <div class="sw-row" style="margin-top:8px"><span>通知時間</span><select id="ntHour"></select></div>
+  <div class="hint" id="ntHint"></div>
+  <h2>資料</h2>
+  <div class="rows r3" id="dataRow">
+    <button class="rowbtn" id="exBtn">匯出<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button>
+    <button class="rowbtn" id="imBtn">匯入<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button>
+    <button class="rowbtn" id="toyOpen">按鈕<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button>
+  </div>
+  <input type="file" id="imPick" accept=".json,application/json,text/plain" hidden>
+  <textarea id="io"></textarea>
+  <div id="dmsg" class="fmsg"></div>
+  <div id="webNote" style="display:none">
+    <h2>網頁版說明</h2>
+    <div class="hint" style="margin-top:0">和安卓 App 的差別：</div>
+    <ul class="wn">
+      <li>不會跳通知。</li>
+      <li>匯出會打開 iPhone 的分享選單，選「儲存到檔案」就能存備份。</li>
+      <li>資料只存在這支手機的瀏覽器裡。刪掉主畫面的圖示、清除 Safari 網站資料，或很久沒打開，資料都可能被清掉，請定期用「匯出」備份。</li>
+      <li id="wnAdd">還沒加到主畫面的話：用 Safari 開這個網址，點分享 →「加入主畫面」。</li>
+    </ul>
+  </div>
+  <h2>關於</h2>
+  <div class="rows r2">
+    <button class="rowbtn" id="tourBtn">使用教學</button>
+    <button class="rowbtn" id="logBtn">開發紀錄<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button>
+  </div>
+  <div class="hint" style="margin-top:18px">版本 1.10</div>
+</aside>
+<button id="fab" aria-label="新增事項">＋</button>
+<div id="sheet">
+  <h2>新增事項</h2>
+  <div class="form">
+    <input type="text" id="np" placeholder="分類" autocomplete="off">
+    <input type="text" id="nt" class="ft" placeholder="事項" autocomplete="off" enterkeyhint="done">
+    <div class="chips" id="chips"></div>
+    <input type="text" id="nd" style="grid-column:1/4" placeholder="說明（可不填）" autocomplete="off" enterkeyhint="done">
+    <div class="opt">
+      <span>開始日</span><input type="date" id="nrem">
+      <span>到期日</span><input type="date" id="ndue">
+      <span>重複</span><select class="f" id="nrep"><option value="">不重複</option><option value="daily">每天</option><option value="weekday">每個工作天</option><option value="weekly">每週</option></select>
+    </div>
+    <div class="acts"><button class="no" id="ncancel">取消</button><button class="yes" id="nadd">加入</button></div>
+  </div>
+</div>
+<div id="catDlg" class="modal"><div class="box">
+  <h3>分類設定</h3>
+  <div class="hint">點分類可以改名稱、顏色或刪除，長按可以上下拖曳調整順序。「快速標籤」開著的會列在新增事項，「側欄」開著的會列在側邊欄的分類篩選。</div>
+  <div id="catList"></div>
+  <div class="form" style="margin-top:12px;grid-template-columns:minmax(0,1fr) auto"><input type="text" id="catNew" placeholder="新增分類" autocomplete="off"><button class="go" id="catAdd">加入</button></div>
+  <div class="fmsg" id="cmsg"></div>
+  <div class="acts"><button class="yes" id="catClose">完成</button></div>
+</div></div>
+<div id="pick" class="modal"><div class="box">
+  <h3 id="pickTitle"></h3>
+  <div class="dl" id="pickList"></div>
+  <div class="acts"><button class="no" id="pickNo">取消</button></div>
+</div></div>
+<div id="toy" class="modal"><div class="box">
+  <h3>按鈕</h3>
+  <button id="toyBtn" aria-label="按鈕"></button>
+  <div class="acts"><button class="no" id="toyBack">返回</button></div>
+</div></div>
+<div id="logDlg" class="modal"><div class="box">
+  <h3>開發紀錄</h3>
+  <div class="hint">設計：Eileen｜程式：Claude</div>
+  <div id="logList"></div>
+  <div class="acts"><button class="no" id="logClose">返回</button></div>
+</div></div>
+<div id="imDlg" class="modal"><div class="box">
+  <h3>貼上備份文字</h3>
+  <textarea id="imText" placeholder="把備份文字貼在這裡"></textarea>
+  <div class="acts"><button class="no" id="imNo">取消</button><button class="yes" id="imYes">還原</button></div>
+</div></div>
+<div id="ask"><div class="box">
+  <div id="askText"></div>
+  <div class="acts"><button class="no" id="askNo">取消</button><button class="yes" id="askYes">確定</button></div>
+</div></div>
+<div id="tour"><div class="tb"></div><div class="tb"></div><div class="tb"></div><div class="tb"></div><div id="tourHole"></div>
+  <div id="tourBox"><div id="tourText"></div><div class="tfoot"><span id="tourN"></span><button id="tourSkip">跳過</button><button id="tourNext">下一步</button></div></div>
+</div>
+<canvas id="fx"></canvas>
+
+<script>
+// 狀態：""=待辦、"done"=完成、"paused"=告一段落（今天進度已做，尚未完成）、"later"=改天
+// 換日時：完成的收進「已完成紀錄」，告一段落／改天的回到待辦（進度文字保留）
+const KEY = "todo-mobile";
+const pad = n => String(n).padStart(2, "0");
+// 換日時間（M.dayStart，預設 05:00）之前都算前一天
+const today = () => { const d = new Date(Date.now() - (M.dayStart == null ? 5 : M.dayStart) * 3600e3); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const labelOf = s => { const d = new Date(s + "T00:00:00"); return `${d.getMonth() + 1}/${d.getDate()}（${"日一二三四五六"[d.getDay()]}）`; };
+// colors：專案 → 色名（沒設定＝鵝黃）；view：側邊欄選的顯示方式與篩選
+// cats：分類清單 [{name, color(色名，""＝鵝黃), quick(是否列在新增時的快速標籤)}]，在「設定 > 分類設定」管理
+// view：側邊欄選的顯示方式、狀態篩選、off（不顯示的分類）；pos：＋按鈕位置
+let M = { day: "", dayStart: 5, notify: { on: false, hour: 9 }, items: [], hist: [], cats: null, pos: "left", view: { group: "status", filter: "all", off: {} } };
+const PRESET = ["工作", "生活", "遊戲", "旅遊"];
+// 舊版資料（colors／hidden）轉成 cats；事項用到的新分類自動補進清單
+function ensureCats() {
+  if (!Array.isArray(M.cats)) {
+    const used = [...new Set(M.items.concat(M.hist).map(i => i.project))], col = M.colors || {}, hid = M.hidden || {};
+    M.cats = [...new Set(used.concat(PRESET, Object.keys(col)))].map(n => ({ name: n, color: col[n] || "", quick: !hid[n] }));
+    delete M.colors; delete M.hidden;
+  }
+  M.items.forEach(i => { if (!M.cats.some(c => c.name === i.project)) M.cats.push({ name: i.project, color: "", quick: true }); });
+  M.view = Object.assign({ group: "status", filter: "all" }, M.view); M.view.off = M.view.off || {};
+}
+const catOf = n => (M.cats || []).find(c => c.name === n);
+const catOrd = n => { const k = (M.cats || []).findIndex(c => c.name === n); return k < 0 ? 1e9 : k; };
+// 專案標籤可選的顏色：鵝黃（預設）＋彩虹＋粉紅，[底色, 字色]
+const PAL = { red: ["#ffd5d0", "#c2453b"], orange: ["#ffdfb8", "#b3600d"], yellow: ["#ffe894", "#96700a"], green: ["#e0f2b0", "#5c8512"],
+              sky: ["#c8eefd", "#1c7fae"],
+              blue: ["#c3dbff", "#3367cc"], purple: ["#dccff7", "#7a4bb0"], pink: ["#ffd6e8", "#c43c80"] };
+// 整體色調（設定裡選，預設鵝黃）：[主色, 主色上的字, 淡主色, 底色, 線條]。分類標籤不跟著變，仍預設鵝黃
+const THEME = { red: ["#f4a39b", "#7a2a22", "#ffe3df", "#fff9f7", "#f8ddd9"], orange: ["#f8b66e", "#7a4508", "#ffe8cc", "#fffaf3", "#f8e4ca"],
+                yellow: ["#f7cd4d", "#8a6508", "#fff2c2", "#fffdf4", "#f6edc6"], green: ["#9fd992", "#28601f", "#e0f5da", "#f9fdf6", "#dcefd6"],
+                sky: ["#86cdee", "#165d80", "#d9f1fc", "#f6fcff", "#d3eaf5"], blue: ["#93aef2", "#2b468f", "#dfe7fd", "#f7f9ff", "#d9e1f7"],
+                purple: ["#d2c4f7", "#6a3da0", "#eee7fc", "#faf8ff", "#e3daf5"], pink: ["#f7a6c8", "#8a2857", "#ffe1ee", "#fff8fb", "#f8d9e6"] };
+// 輔色：系統日期選擇器、打字游標與水滴的顏色，和整體色調分開設定，預設天藍。日曆與水滴由 App 外殼換色
+const CAL = { red: "#EF8A80", orange: "#F5A04A", yellow: "#EDB92E", green: "#7CC96B", sky: "#4DB2E6", blue: "#6F90EA", purple: "#A088E4", pink: "#F283B1" };
+function applyCal() {
+  const k = CAL[M.cal] ? M.cal : "sky";
+  document.documentElement.style.setProperty("--sub", CAL[k]);
+  try { if (window.AndroidBridge && AndroidBridge.setAccent) AndroidBridge.setAccent(k); } catch (e) {}
+  const box = document.getElementById("cals");
+  if (box) box.innerHTML = Object.keys(CAL).map(c => `<button data-c="${c}" class="${k === c ? "on" : ""}" style="background:${CAL[c]}"></button>`).join("");
+}
+const BTN = { red: ["#f9a69e", "#d96c62", "#6b1f18"], orange: ["#fcbd74", "#e08a30", "#653705"], yellow: ["#ffd94c", "#e8aa10", "#664900"],
+              green: ["#a8e09b", "#6cb25c", "#1c4a16"], sky: ["#90d4f3", "#4da3cb", "#0d4866"], blue: ["#9db6f6", "#6180d4", "#1f3675"],
+              purple: ["#d0c1f8", "#9a83dc", "#522c84"], pink: ["#faaecd", "#dd709d", "#6e1d45"] };
+function applyTheme() {
+  const t = THEME[M.theme] || THEME.yellow, r = document.documentElement.style;
+  (BTN[M.theme] || BTN.yellow).forEach((c, n) => r.setProperty(["--btn", "--btn-lo", "--btn-ink"][n], c));
+  ["--accent", "--accent-ink", "--accent-soft", "--bg", "--line"].forEach((k, n) => r.setProperty(k, t[n]));
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = t[3];
+  try { if (window.AndroidBridge && AndroidBridge.setBars) AndroidBridge.setBars(t[3]); } catch (e) {}
+  const box = document.getElementById("themes");
+  if (box) box.innerHTML = Object.keys(THEME).map(k => `<button data-t="${k}" class="${(M.theme || "yellow") === k ? "on" : ""}" style="background:${THEME[k][0]}"></button>`).join("");
+}
+const tagStyle = p => { const c = PAL[(catOf(p) || {}).color]; return c ? ` style="background:${c[0]};color:${c[1]}"` : ""; };
+function applyPos() {
+  const k = ["left", "center", "right"].includes(M.pos) ? M.pos : "left";
+  document.body.classList.remove("pos-left", "pos-center", "pos-right"); document.body.classList.add("pos-" + k);
+  document.querySelectorAll("#posSeg button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
+}
+const FNAME = { all: "全部", todo: "待辦", paused: "告一段落", done: "已完成", later: "改天", future: "未開始" };
+// 日期工具（日期一律是 "YYYY-MM-DD" 字串，可直接比大小；「今天」＝M.day，已套用換日時間）
+const addDays = (s, n) => { const d = new Date(s + "T12:00:00"); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const dow = s => new Date(s + "T12:00:00").getDay();
+const md = s => `${+s.slice(5, 7)}/${+s.slice(8)}`;
+// 重複事項完成後，下一次出現的日期（""＝今天就出現）
+function nextOcc(i, t) {
+  if (i.repeat === "weekday") { let d = t; while (dow(d) % 6 === 0) d = addDays(d, 1); return d === t ? "" : d; }
+  if (i.repeat === "weekly") { let d = i.anchor || t; while (d < t) d = addDays(d, 7); i.anchor = d; return d === t ? "" : d; }
+  return "";
+}
+// 事項標題後面的小標：到期、開始日、重複
+function chips(i) {
+  let h = ""; const t = M.day;
+  if (i.due && i.status !== "done") h += i.due < t ? `<span class="chip due">逾期 ${md(i.due)}</span>` : i.due === t ? '<span class="chip due">今天到期</span>' : `<span class="chip soon">${md(i.due)} 到期</span>`;
+  if (i.remind && i.remind > t) h += `<span class="chip rem">${md(i.remind)} 開始</span>`;
+  if (i.status === "paused") h += '<span class="chip pause">告一段落</span>';
+  if (i.repeat) h += `<span class="chip rep">${{ daily: "每天", weekday: "工作天", weekly: "每週" + "日一二三四五六"[dow(i.anchor || t)] }[i.repeat]}</span>`;
+  return h;
+}
+const repOpts = v => [["", "不重複"], ["daily", "每天"], ["weekday", "每個工作天"], ["weekly", "每週"]].map(([k, n]) => `<option value="${k}" ${k === (v || "") ? "selected" : ""}>${n}</option>`).join("");
+try {
+  let raw = "";
+  try { if (window.AndroidBridge && AndroidBridge.loadData) raw = AndroidBridge.loadData(); } catch (e) {}
+  M = Object.assign(M, JSON.parse(raw || localStorage.getItem(KEY)) || {});
+} catch (e) {}
+if (!M.day) M.day = today();
+ensureCats();
+let syncT;
+const save = () => {
+  const json = JSON.stringify(M);
+  try { localStorage.setItem(KEY, json); } catch (e) {}
+  try { if (window.AndroidBridge && AndroidBridge.saveData) AndroidBridge.saveData(json); } catch (e) {}
+  clearTimeout(syncT); syncT = setTimeout(syncNotify, 400);   // 資料有變就重排通知
+};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+const list = $("list");
+let editing = null;   // 正在修改的項目 id
+let futOpen = false;  // 「未開始」區塊是否展開（預設收合）
+
+function rollover() {
+  const t = today(); if (M.day === t) return false;
+  if (t < M.day) { M.day = t; save(); return true; }   // 把換日時間往後調時日期會退一天：只改日期，不歸檔
+  M.items.filter(i => i.status === "done").forEach(i =>
+    M.hist.unshift({ date: M.day, project: i.project, title: i.title, prog: i.prog || "" }));
+  M.hist = M.hist.slice(0, 300);
+  // 重複事項完成後不刪，排到下一次；其餘完成的移出清單
+  M.items = M.items.filter(i => i.status !== "done" || i.repeat);
+  M.items.forEach(i => { if (i.status === "done") { i.prog = ""; i.remind = nextOcc(i, t); } i.status = ""; i.open = false; });
+  M.day = t; save(); return true;
+}
+const groupOf = i => i.status === "later" ? 2 : i.status ? 1 : (i.remind && i.remind > M.day) ? 3 : 0;
+const fkey = i => i.status || (groupOf(i) === 3 ? "future" : "todo");
+const isClear = () => M.items.length && M.items.every(i => groupOf(i) > 0) && M.items.some(i => groupOf(i) === 1);
+rollover();
+let wasClear = isClear();
+
+function row(i, noProj) {
+  const v = i.status || "";
+  if (editing === i.id) return `<div class="item" data-id="${i.id}"><div class="edit form">
+      <input type="text" class="ep" value="${esc(i.project)}" placeholder="分類" autocomplete="off">
+      <input type="text" class="et ft" value="${esc(i.title)}" placeholder="事項" autocomplete="off">
+      <input type="text" class="ed" style="grid-column:1/4" value="${esc(i.detail || "")}" placeholder="說明（可不填）" autocomplete="off">
+      <div class="opt">
+        <span>開始日</span><input type="date" class="erem" value="${esc(i.remind || "")}">
+        <span>到期日</span><input type="date" class="edue" value="${esc(i.due || "")}">
+        <span>重複</span><select class="f erep">${repOpts(i.repeat)}</select>
+      </div>
+      <div class="ops"><button data-op="cancel">取消</button><button data-op="ok" style="color:var(--accent-ink);font-weight:700">儲存</button></div>
+    </div></div>`;
+  return `<div class="item ${v} ${i.open ? "open" : ""} ${groupOf(i) === 3 ? "future" : ""}" data-id="${i.id}">
+    <input type="checkbox" ${v === "done" ? "checked" : ""}>
+    <div class="text">
+      ${noProj ? "" : `<span class="proj"${tagStyle(i.project)}>${esc(i.project)}</span>`}
+      <div class="tt"><div class="title">${esc(i.title)}${chips(i)}</div>
+      ${i.detail ? `<div class="detail">${esc(i.detail)}</div>` : ""}</div>
+    </div>
+    <div class="more">
+      <input type="text" class="prog" placeholder="最新進度" value="${esc(i.prog || "")}" autocomplete="off">
+      <div class="row2">
+        <div class="ctl">
+          <button data-v="paused" class="${v === "paused" ? "on" : ""}">告一段落</button>
+          <button data-v="later" class="${v === "later" ? "on" : ""}">改天</button>
+        </div>
+        <div class="ops"><button data-op="edit">修改</button><button data-op="del">刪除</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+function render() {
+  ensureCats();
+  const g = [[], [], [], []], V = M.view, offN = Object.keys(V.off).length;
+  const shown = M.items.filter(i => (V.filter === "all" || fkey(i) === V.filter) && !V.off[i.project]);
+  const urgent = i => i.due && i.due <= M.day ? 0 : 1;   // 今天到期／逾期的排最前面
+  M.items.forEach(i => g[groupOf(i)].push(i));
+  const names = ["待辦", "今日完成", "改天", "未開始"];
+  let html;
+  if (!M.items.length) html = '<div class="empty">還沒有事項，點 ＋ 新增</div>';
+  else if (!shown.length) html = (V.filter === "all" || V.filter === "todo") && !offN ? "" : '<div class="empty">沒有符合的事項</div>';
+  else if (V.group === "project") {
+    // 依專案分類：每個專案一張卡，卡內照 待辦 → 完成 → 改天
+    html = [...new Set(shown.map(i => i.project))].sort((a, b) => catOrd(a) - catOrd(b)).map(p => {
+      const items = shown.filter(i => i.project === p).sort((a, b) => groupOf(a) - groupOf(b) || urgent(a) - urgent(b));
+      return `<div class="sec"><span class="proj"${tagStyle(p)}>${esc(p)}</span>${items.length}</div><div class="card ${items.some(i => groupOf(i) === 0) ? "todo" : ""}">${items.map(i => row(i, true)).join("")}</div>`;
+    }).join("");
+  } else {
+    html = [0, 1, 2, 3].map(n => {
+      const items = shown.filter(i => groupOf(i) === n); if (n === 0) items.sort((a, b) => urgent(a) - urgent(b));
+      if (!items.length) return "";
+      const card = `<div class="card ${n === 0 ? "todo" : ""}">${items.map(i => row(i)).join("")}</div>`;
+      // 「未開始」預設收合，點標題展開
+      return n === 3 ? `<details class="grp" ${futOpen ? "open" : ""}><summary>${names[n]} ${items.length}</summary>${card}</details>`
+                     : `<div class="sec">${names[n]} ${items.length}</div>${card}`;
+    }).join("");
+  }
+  if (isClear() && (V.filter === "all" || V.filter === "todo") && !offN) html = '<div class="cheer">今天的都完成了 🎉</div>' + html;
+  list.innerHTML = html;
+  document.querySelectorAll("#vgroup button").forEach(b => b.classList.toggle("on", b.dataset.k === V.group));
+  document.querySelectorAll("#vfilter button").forEach(b => b.classList.toggle("on", b.dataset.k === V.filter));
+  const vis = M.items.filter(i => !V.off[i.project]), nDone = vis.filter(i => groupOf(i) === 1).length, n = vis.filter(i => groupOf(i) < 2).length;
+  $("day").textContent = labelOf(M.day);
+  const hidTodo = M.items.filter(i => V.off[i.project] && groupOf(i) === 0).length, fn = $("fnote");
+  fn.style.display = n && nDone === n && hidTodo ? "block" : "none";
+  fn.textContent = `顯示中的分類都完成了，其他分類還有 ${hidTodo} 項待辦　✕ 取消篩選`;
+  $("count").textContent = `${nDone} / ${n}`;
+  $("bar").style.setProperty("--p", (n ? nDone / n * 100 : 0) + "%");
+  // 側邊欄「顯示的分類」：目前清單裡有用到的分類，點一下切換顯示／隱藏
+  const used = [...new Set(M.items.map(i => i.project))].filter(p => (catOf(p) || {}).side !== false).sort((a, b) => catOrd(a) - catOrd(b));
+  $("vcats").innerHTML = used.length ? used.map(p => {
+    const c = PAL[(catOf(p) || {}).color || "yellow"];
+    return `<button data-p="${esc(p)}" ${V.off[p] ? "" : `style="background:${c[0]};color:${c[1]};border-color:transparent;font-weight:700"`}>${esc(p)}</button>`;
+  }).join("") : '<span class="detail">新增事項後，可以在這裡選要顯示哪些分類</span>';
+  // 近期預告：之後幾天的開始日、到期日（最多 5 個日期）
+  const up = {};
+  M.items.forEach(i => {
+    if (i.status === "done" || V.off[i.project]) return;
+    if (i.remind && i.remind > M.day) (up[i.remind] = up[i.remind] || []).push(i.title);
+    else if (i.due && i.due > M.day) (up[i.due] = up[i.due] || []).push(i.title + " 到期");
+  });
+  const upDays = Object.keys(up).sort().slice(0, 5);
+  $("up").innerHTML = upDays.length ? upDays.map(d => `<div><b>${labelOf(d)}</b><span>${up[d].map(esc).join("｜")}</span></div>`).join("")
+    : '<div style="display:block">設了開始日或到期日的事項會列在這裡</div>';
+  $("chips").innerHTML = M.cats.filter(c => c.quick).slice(0, 12).map(c => `<button${tagStyle(c.name)}>${esc(c.name)}</button>`).join("");
+  const hs = M.hist.filter(h => !V.off[h.project]);
+  $("hist").innerHTML = hs.length
+    ? hs.slice(0, 60).map(h => `<div><b>${esc(h.date.slice(5).replace("-", "/"))}</b>${esc(h.project)}｜${esc(h.title)}${h.prog ? "：" + esc(h.prog) : ""}</div>`).join("")
+    : `<div>${M.hist.length ? "顯示中的分類沒有已完成紀錄" : "完成的事項隔天會收到這裡"}</div>`;
+  const clear = isClear();
+  if (clear && !wasClear) confetti();
+  wasClear = clear;
+}
+list.addEventListener("change", e => {
+  if (e.target.type !== "checkbox") return;
+  const i = M.items.find(x => x.id === e.target.closest(".item").dataset.id);
+  i.status = e.target.checked ? "done" : "";
+  save(); render();
+});
+list.addEventListener("click", e => {
+  const el = e.target.closest(".item"); if (!el) return;
+  const i = M.items.find(x => x.id === el.dataset.id), b = e.target.closest(".ctl button"), op = e.target.closest("[data-op]");
+  if (op) {
+    const k = op.dataset.op;
+    if (k === "del") {
+      ask(`刪除「${i.title}」？`, "刪除", true).then(ok => { if (ok) { M.items = M.items.filter(x => x !== i); save(); render(); } });
+      return;
+    }
+    if (k === "edit") editing = i.id;
+    if (k === "cancel") editing = null;
+    if (k === "ok") {
+      const t = el.querySelector(".et").value.trim();
+      if (t) { i.title = t; i.project = el.querySelector(".ep").value.trim() || "其他"; i.detail = el.querySelector(".ed").value.trim();
+        i.due = el.querySelector(".edue").value; i.remind = el.querySelector(".erem").value; i.repeat = el.querySelector(".erep").value;
+        if (i.repeat === "weekly") i.anchor = i.remind || i.anchor || M.day; }
+      editing = null;
+    }
+    save(); render();
+    if (k === "edit") list.querySelector(".et").focus();
+  } else if (b) {
+    i.status = i.status === b.dataset.v ? "" : b.dataset.v;
+    if (i.status === "paused") i.open = true;
+    save(); render();
+  } else if (e.target.closest(".text")) {
+    i.open = !i.open; save(); render();
+  }
+});
+list.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("grp")) futOpen = e.target.open; }, true);
+list.addEventListener("input", e => {
+  if (!e.target.classList.contains("prog")) return;
+  M.items.find(x => x.id === e.target.closest(".item").dataset.id).prog = e.target.value; save();
+});
+list.addEventListener("keydown", e => {
+  if (e.key !== "Enter") return;
+  if (e.target.closest(".edit")) e.target.closest(".item").querySelector('[data-op="ok"]').click();
+  else e.target.blur();
+});
+
+// ---- 確認框：ask("問題", "按鈕文字", 是否為刪除類) → Promise<true|false> ----
+let askDone = null;
+function ask(text, yes, danger) {
+  $("askText").textContent = text; $("askYes").textContent = yes || "確定";
+  $("askYes").classList.toggle("danger", !!danger);
+  document.body.classList.add("ask");
+  return new Promise(ok => { askDone = ok; });
+}
+function askClose(v) { document.body.classList.remove("ask"); if (askDone) { const f = askDone; askDone = null; f(v); } }
+$("askYes").onclick = () => askClose(true);
+$("askNo").onclick = () => askClose(false);
+$("ask").onclick = e => { if (e.target.id === "ask") askClose(false); };
+
+// ---- 新增事項（左下角＋ → 彈窗） ----
+const np = $("np"), nt = $("nt"), nd = $("nd");
+const sheet = on => { document.body.classList.toggle("sheet", on); if (on) { if (!document.body.classList.contains("tour")) setTimeout(() => nt.focus(), 250); } else document.activeElement && document.activeElement.blur(); };
+$("fab").onclick = () => sheet(true);
+const clearNew = () => { np.value = nt.value = nd.value = $("ndue").value = $("nrem").value = $("nrep").value = ""; };
+$("ncancel").onclick = () => { clearNew(); sheet(false); };   // 取消：不保留這次輸入
+function addItem() {
+  const t = nt.value.trim(); if (!t) { nt.focus(); return; }
+  const due = $("ndue").value, remind = $("nrem").value, repeat = $("nrep").value;
+  M.items.push({ id: "m" + Date.now(), project: np.value.trim() || "其他", title: t, detail: nd.value.trim(), status: "", prog: "",
+                 due, remind, repeat, anchor: remind || M.day });
+  clearNew(); save(); render(); sheet(false); flash("已加入");
+}
+$("nadd").onclick = addItem;
+[nt, nd].forEach(el => el.addEventListener("keydown", e => { if (e.key === "Enter") addItem(); }));
+$("chips").addEventListener("click", e => { if (e.target.tagName === "BUTTON") { np.value = e.target.textContent; nt.focus(); } });
+// 手機返回鍵（App 外殼呼叫）：依序關掉確認框、新增彈窗、設定頁、側邊欄；都沒開回傳 0
+window.onBack = () => {
+  const c = document.body.classList;
+  if (c.contains("tour")) { tourEnd(); return 1; }
+  if (c.contains("ask")) { askClose(false); return 1; }
+  if (c.contains("logdlg")) { c.remove("logdlg"); return 1; }
+  if (c.contains("imdlg")) { c.remove("imdlg"); return 1; }
+  if (c.contains("pick")) { c.remove("pick"); return 1; }
+  if (c.contains("toy")) { c.remove("toy"); return 1; }
+  if (c.contains("catdlg")) { c.remove("catdlg"); return 1; }
+  if (c.contains("sheet")) { sheet(false); return 1; }
+  if (c.contains("set")) { c.remove("set"); return 1; }
+  if (c.contains("nav")) { c.remove("nav"); return 1; }
+  return 0;
+};
+
+// ---- 複製今天的清單（貼到別處或貼給 Claude） ----
+// 只複製目前畫面顯示的：套用側邊欄的篩選和分類；篩選是「全部」時只列待辦。
+// 格式：【分類】底下「1. 事項 | 說明 | 期限 12/4」；分類之間空一行，符號都用半形。all = 連完成、改天、未開始的也列（匯出用）
+function report(all) {
+  const urgent = i => i.due && i.due <= M.day ? 0 : 1;
+  const V = M.view;
+  const items = M.items.filter(i => all || (!V.off[i.project] && (V.filter === "all" ? groupOf(i) === 0 : fkey(i) === V.filter)));
+  return [...new Set(items.map(i => i.project))].sort((a, b) => catOrd(a) - catOrd(b)).map(p =>
+    `【${p}】\n` + items.filter(i => i.project === p).sort((a, b) => urgent(a) - urgent(b))
+      .map((i, n) => `${n + 1}. ` + [i.title, i.detail, i.due ? "期限 " + md(i.due) : ""].filter(Boolean).join(" | ")).join("\n")
+  ).join("\n\n");
+}
+let flashT;
+function flash(text) {
+  const boxes = [$("msg"), $("dmsg"), $("cmsg")];
+  boxes.forEach(b => b.textContent = text); clearTimeout(flashT);
+  flashT = setTimeout(() => boxes.forEach(b => b.textContent = ""), 3500);
+}
+async function copyText(text, box) {
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch (e) {
+    const o = box || $("out"); o.value = text; o.style.display = "block"; o.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (e2) {}
+    if (ok && !box) o.style.display = "none";
+    return ok;
+  }
+}
+$("copy").onclick = async () => { const t = report(); flash(!t ? "目前沒有可複製的事項" : await copyText(t) ? "已複製" : "請長按下方文字複製"); };
+
+// ---- 側邊操作欄 ----
+const nav = on => document.body.classList.toggle("nav", on);
+$("menu").onclick = () => nav(true);
+$("scrim").onclick = () => { nav(false); document.body.classList.remove("set"); sheet(false); };
+$("setBack").onclick = () => document.body.classList.remove("set");
+// ---- 設定（齒輪） ----
+const ds = $("dayStart");
+ds.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad(h)}:00</option>`).join("");
+ds.value = M.dayStart == null ? 5 : M.dayStart;
+$("gear").onclick = () => document.body.classList.add("set");
+ds.onchange = () => { M.dayStart = +ds.value; save(); checkDay(); render(); flash("換日時間：" + pad(M.dayStart) + ":00"); };
+const pickView = (boxId, key) => $(boxId).addEventListener("click", e => {
+  const k = e.target.dataset.k; if (!k) return;
+  M.view[key] = k; if (key === "filter") $("histbox").open = k === "done";
+  save(); render(); if (!document.body.classList.contains("tour")) nav(false);
+});
+pickView("vgroup", "group"); pickView("vfilter", "filter");
+$("fnote").onclick = () => { M.view.off = {}; save(); render(); };
+$("vcats").addEventListener("click", e => {
+  const p = e.target.dataset.p; if (p == null) return;
+  if (M.view.off[p]) delete M.view.off[p]; else M.view.off[p] = 1;
+  save(); render();
+});
+$("posSeg").addEventListener("click", e => { const k = e.target.dataset.k; if (!k) return; M.pos = k; save(); applyPos(); });
+applyPos();
+
+// ---- 分類設定（設定 > 分類設定）：改名、換色、刪除、新增、是否列在快速標籤 ----
+let catOpen = -1, dragN = -1, dragT = 0, dragXY = null, dragDone = false;
+function renderCats() {
+  $("catList").innerHTML = M.cats.map((c, n) => `<div class="cr ${dragN === n ? "drag" : ""}" data-n="${n}">
+    <div class="cr-top"><span class="proj"${tagStyle(c.name)}>${esc(c.name)}</span><span class="cr-lab">快速標籤</span><input type="checkbox" class="switch" data-k="quick" ${c.quick ? "checked" : ""}><span class="cr-lab2">側欄</span><input type="checkbox" class="switch" data-k="side" ${c.side === false ? "" : "checked"}></div>
+    ${catOpen === n ? `<div class="cr-more"><input type="text" class="cr-name" value="${esc(c.name)}" autocomplete="off" enterkeyhint="done">
+      <div class="sw">${Object.keys(PAL).map(k => `<button data-c="${k}" class="${(c.color || "yellow") === k ? "on" : ""}" style="background:${PAL[k][0]}"></button>`).join("")}</div>
+      <div class="ops"><button data-del="1">刪除這個分類</button></div></div>` : ""}
+  </div>`).join("");
+}
+const catsChanged = () => { save(); render(); renderCats(); };
+function renameCat(c, v) {
+  v = v.trim(); if (!v || v === c.name) return;
+  if (M.cats.some(x => x !== c && x.name === v)) { flash("已經有同名的分類"); return; }
+  M.items.concat(M.hist).forEach(i => { if (i.project === c.name) i.project = v; });
+  if (M.view.off[c.name]) { delete M.view.off[c.name]; M.view.off[v] = 1; }
+  c.name = v;
+}
+$("catList").addEventListener("change", e => {
+  const el = e.target.closest(".cr"); if (!el) return; const c = M.cats[+el.dataset.n];
+  if (e.target.classList.contains("switch")) {
+    c[e.target.dataset.k] = e.target.checked;
+    if (c.side === false) delete M.view.off[c.name];   // 不放側欄的分類一律顯示（不然沒地方再打開）
+    save(); render();
+  }
+  else if (e.target.classList.contains("cr-name")) { renameCat(c, e.target.value); catsChanged(); }
+});
+$("catList").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("cr-name")) e.target.blur(); });
+$("catList").addEventListener("click", e => {
+  if (dragDone) { dragDone = false; return; }
+  const el = e.target.closest(".cr"); if (!el || e.target.classList.contains("switch") || e.target.classList.contains("cr-name")) return;
+  const n = +el.dataset.n, c = M.cats[n];
+  if (e.target.dataset.c) { c.color = e.target.dataset.c === "yellow" ? "" : e.target.dataset.c; catsChanged(); }
+  else if (e.target.dataset.del) {
+    const cnt = M.items.filter(i => i.project === c.name).length;
+    const go = () => {
+      M.items.forEach(i => { if (i.project === c.name) i.project = "其他"; });
+      delete M.view.off[c.name]; M.cats.splice(n, 1); catOpen = -1; catsChanged();
+    };
+    if (cnt) ask(`「${c.name}」還有 ${cnt} 個事項。\n刪除後這些事項會改成「其他」。`, "刪除", true).then(ok => ok && go()); else go();
+  } else if (e.target.closest(".cr-top")) { catOpen = catOpen === n ? -1 : n; renderCats(); }
+});
+// 長按分類約半秒後可上下拖曳換位置
+$("catList").addEventListener("pointerdown", e => {
+  const top = e.target.closest(".cr-top"); if (!top || e.target.classList.contains("switch")) return;
+  const n = +top.parentNode.dataset.n; dragXY = [e.clientX, e.clientY];
+  clearTimeout(dragT);
+  dragT = setTimeout(() => {
+    dragN = n; catOpen = -1;
+    document.querySelectorAll("#catList .cr-more").forEach(x => x.remove());
+    top.parentNode.classList.add("drag");
+  }, 450);
+});
+document.addEventListener("pointermove", e => {
+  if (dragN < 0) { if (dragXY && Math.hypot(e.clientX - dragXY[0], e.clientY - dragXY[1]) > 10) { clearTimeout(dragT); dragXY = null; } return; }
+  const rows = [...document.querySelectorAll("#catList .cr")];
+  let to = rows.findIndex(r => { const b = r.getBoundingClientRect(); return e.clientY < b.bottom; });
+  if (to < 0) to = rows.length - 1;
+  if (to !== dragN) {
+    const box = $("catList"), el = rows[dragN];
+    box.insertBefore(el, to > dragN ? rows[to].nextSibling : rows[to]);
+    M.cats.splice(to, 0, M.cats.splice(dragN, 1)[0]); dragN = to;
+    [...box.children].forEach((r, k) => r.dataset.n = k);
+  }
+});
+const dragEnd = () => {
+  clearTimeout(dragT); dragXY = null;
+  if (dragN < 0) return;
+  dragN = -1; dragDone = true; setTimeout(() => dragDone = false, 350); catsChanged();
+};
+document.addEventListener("pointerup", dragEnd);
+document.addEventListener("pointercancel", dragEnd);
+["touchmove", "touchstart"].forEach(t => $("catList").addEventListener(t, e => { if (dragN >= 0 && e.cancelable) e.preventDefault(); }, { passive: false }));
+document.addEventListener("touchmove", e => { if (dragN >= 0 && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener("selectstart", e => { if (dragN >= 0) e.preventDefault(); });
+$("catList").addEventListener("contextmenu", e => e.preventDefault());
+$("catAdd").onclick = () => {
+  const v = $("catNew").value.trim(); if (!v) return;
+  if (M.cats.some(x => x.name === v)) { flash("已經有同名的分類"); return; }
+  M.cats.push({ name: v, color: "", quick: true }); $("catNew").value = ""; catsChanged();
+};
+$("catNew").addEventListener("keydown", e => { if (e.key === "Enter") $("catAdd").click(); });
+$("catBtn").onclick = () => { catOpen = -1; renderCats(); document.body.classList.add("catdlg"); };
+$("catClose").onclick = () => document.body.classList.remove("catdlg");
+$("catDlg").onclick = e => { if (e.target.id === "catDlg") document.body.classList.remove("catdlg"); };
+
+// ---- 選單彈窗：pick("標題", [["選項", 做什麼], ...]) ----
+let pickOpts = [];
+function pick(title, opts) {
+  pickOpts = opts; $("pickTitle").textContent = title;
+  $("pickList").innerHTML = opts.map((o, n) => `<button data-n="${n}">${esc(o[0])}</button>`).join("");
+  document.body.classList.add("pick");
+}
+let pickBusy = false;
+$("pickList").onclick = e => {
+  const n = e.target.dataset.n; if (n == null || pickBusy) return;
+  const b = e.target; pickBusy = true; b.classList.add("down");
+  setTimeout(() => b.classList.remove("down"), 150);   // 先扁下去，再彈回來
+  setTimeout(() => { pickBusy = false; document.body.classList.remove("pick"); pickOpts[+n][1](); }, 330);
+};
+$("pickNo").onclick = () => document.body.classList.remove("pick");
+$("pick").onclick = e => { if (e.target.id === "pick") document.body.classList.remove("pick"); };
+
+// ---- 可愛的按鈕 ----
+const toyBtn = $("toyBtn");
+$("toyOpen").onclick = () => document.body.classList.add("toy");
+$("toyBack").onclick = () => document.body.classList.remove("toy");
+$("toy").onclick = e => { if (e.target.id === "toy") document.body.classList.remove("toy"); };
+// 手指一碰到就扁下去、一離開就彈回（不等 click）。點得很快時至少扁 0.06 秒，才看得到有按下去
+let toyAt = 0, toyT = 0;
+const toyDown = () => { clearTimeout(toyT); toyAt = performance.now(); toyBtn.classList.add("down"); };
+const toyUp = () => { clearTimeout(toyT); toyT = setTimeout(() => toyBtn.classList.remove("down"), Math.max(0, 60 - (performance.now() - toyAt))); };
+toyBtn.addEventListener("pointerdown", e => { try { toyBtn.setPointerCapture(e.pointerId); } catch (x) {} toyDown(); });
+["pointerup", "pointercancel", "lostpointercapture"].forEach(t => toyBtn.addEventListener(t, toyUp));
+toyBtn.addEventListener("contextmenu", e => e.preventDefault());
+
+// ---- 開發紀錄（新的版本加在最上面） ----
+const LOG = [
+  ["1.10", "2026/12/3", ["新增 iPhone 網頁安裝版", "按鈕連按的手感更即時"]],
+  ["1.9", "2026/12/3", ["使用教學可以實際操作，加入新增、側邊欄、設定的說明", "分類可以選要不要放在側邊欄", "貼上備份文字改成彈窗", "近期預告：有開始日的事項只列開始日", "篩選後都完成時，提示其他分類還有待辦", "功能和按鈕上的字不能選取"]],
+  ["1.8", "2026/12/3", ["複製只複製畫面上顯示的事項", "「提醒日」改名「開始日」", "按鈕位置在左下時，加入在左、取消在右；取消會清空輸入", "分類篩選一併套用到近期預告、已完成紀錄", "新增按鈕、使用教學、開發紀錄"]],
+  ["1.7", "2026/12/2", ["匯出／匯入選單改成霧面軟墊按鈕，顏色跟著整體色調", "按鈕先按下去再執行", "複製文字改用半形符號、減少空行"]],
+  ["1.6", "2026/12/2", ["紫色主題調淺", "修正分類長按後無法拖曳", "複製改成依分類分段、加編號"]],
+  ["1.5", "2026/12/2", ["分類可以長按拖曳排序", "說明對齊事項文字", "調整分類標籤顏色", "匯出／匯入改成選單"]],
+  ["1.4", "2026/12/2", ["分類設定：改名、換色、快速標籤", "按鈕位置可選左下／中間／右下", "新增輔色", "「未開始」預設收合"]],
+  ["1.3", "2026/12/1", ["側邊欄：顯示方式、篩選", "近期預告", "整體色調可選八種顏色"]],
+  ["1.2", "2026/12/1", ["「專案」改叫「分類」", "資料另外存一份在 App 裡，比較不會遺失"]],
+  ["1.1", "2026/12/1", ["新增事項改成 ＋ 按鈕和彈窗", "支援手機返回鍵"]],
+  ["1.0", "2026/12/1", ["第一版：待辦清單、打勾完成、告一段落、改天、進度、到期日、重複、已完成紀錄、複製、備份"]]
+];
+$("logBtn").onclick = () => {
+  $("logList").innerHTML = LOG.map(([v, d, l]) => `<div class="lg"><b>${v}</b><span>${d}</span><ul>${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("");
+  document.body.classList.add("logdlg");
+};
+$("logClose").onclick = () => document.body.classList.remove("logdlg");
+$("logDlg").onclick = e => { if (e.target.id === "logDlg") document.body.classList.remove("logdlg"); };
+
+// ---- 使用教學 ----
+// st：這一步要在哪個畫面（""＝主畫面、"sheet"＝新增彈窗、"nav"＝側邊欄、"set"＝設定頁）
+// sel：要框起來的東西（找不到就把氣泡放中間）；ok：使用者自己做到了就自動下一步；lock：只介紹、不能點
+const has = k => document.body.classList.contains(k);
+const TOUR = [
+  { st: "", sel: "#fab", text: "點 ＋ 新增事項。可以直接點點看。", ok: () => has("sheet") },
+  { st: "sheet", sel: "#sheet", text: "填分類和事項就能加入，點快速標籤會直接帶入分類。開始日、到期日、重複可以不填。可以實際加一筆試試；按「取消」會清空這次輸入。", ok: () => !has("sheet") },
+  { st: "", sel: "#list .item input[type=checkbox]", text: "做完就打勾。完成的事項隔天會收進「已完成紀錄」。" },
+  { st: "", sel: "#list .item .text", text: "點事項可以展開：填最新進度、標「告一段落」或「改天」，也能修改或刪除。" },
+  { st: "", sel: "#copy", text: "「複製」會把畫面上顯示的事項複製成文字，可以貼到其他 App。" },
+  { st: "", sel: "#menu", text: "點 ☰ 打開側邊欄。", ok: () => has("nav") },
+  { st: "nav", sel: "#vgroup", text: "顯示方式：依狀態排，或依分類分組。" },
+  { st: "nav", sel: "#vfilter", text: "篩選：只看某一種狀態的事項。" },
+  { st: "nav", sel: "#vcats", text: "顯示的分類：點一下切換要不要顯示。" },
+  { st: "nav", sel: "#gear", text: "點「設定」進設定頁。", ok: () => has("set") },
+  { st: "set", sel: "#themes", text: "整體色調：點色塊換整個 App 的顏色。下面的輔色是日曆和打字游標的顏色。" },
+  { st: "set", sel: "#catBtn", lock: 1, text: "分類設定：新增、改名、換色、長按拖曳排序，還有要不要放在快速標籤和側邊欄。" },
+  { st: "set", sel: "#posSeg", text: "按鈕位置：＋ 和彈窗裡的按鈕靠左、中間或右邊。" },
+  { st: "set", sel: "#dayStart", lock: 1, text: "換日時間：過了這個時間才算新的一天，完成的事項會自動收進紀錄。" },
+  { st: "set", sel: "#ntOn", lock: 1, text: "手機通知：打開後，有開始日或到期日的事項當天會通知一次。" },
+  { st: "set", sel: "#dataRow", lock: 1, text: "資料：「匯出」備份、「匯入」還原，換手機前記得先匯出。「按鈕」裡有一顆可愛的按鈕。" },
+  { st: "", sel: null, text: "教學結束。想再看一次，到 ☰ → 設定 →「使用教學」。" }
+];
+let tourI = 0, tourEl = null, tourT = 0, tourTick = 0;
+function tourState(st) {
+  const c = document.body.classList, was = [c.contains("nav"), c.contains("set"), c.contains("sheet")].join();
+  c.toggle("nav", st === "nav" || st === "set"); c.toggle("set", st === "set");
+  if ((st === "sheet") !== c.contains("sheet")) sheet(st === "sheet");
+  return was !== [c.contains("nav"), c.contains("set"), c.contains("sheet")].join();
+}
+const tourBlock = (n, x, y, w, h) => Object.assign(document.querySelectorAll("#tour .tb")[n].style,
+  { left: x + "px", top: y + "px", width: Math.max(0, w) + "px", height: Math.max(0, h) + "px" });
+function tourGo(i) {
+  if (i >= TOUR.length) return tourEnd();
+  tourI = i; const S = TOUR[i], last = i === TOUR.length - 1, moved = tourState(S.st);
+  $("tourText").textContent = S.text; $("tourN").textContent = `${i + 1} / ${TOUR.length}`;
+  $("tourSkip").style.display = last ? "none" : ""; $("tourNext").textContent = last ? "完成" : "下一步";
+  // 換畫面時先藏起來，等側邊欄／彈窗滑到定位再量位置（不然框會跟著亂跑）
+  $("tour").classList.add("wait"); tourBlock(0, 0, 0, innerWidth, innerHeight); [1, 2, 3].forEach(n => tourBlock(n, 0, 0, 0, 0));
+  clearTimeout(tourT);
+  tourT = setTimeout(() => {
+    tourEl = S.sel && document.querySelector(S.sel);
+    // 量兩次、位置不再變才顯示（側邊欄／彈窗可能還在滑）
+    const pos = () => { const r = tourEl && tourEl.getBoundingClientRect(); return r ? r.left + "," + r.top : ""; };
+    let last = pos(), n = 0;
+    const sliding = () => ["drawer", "settings", "sheet"].some(id => { try { return $(id).getAnimations().some(x => x.playState === "running"); } catch (e) { return false; } });
+    const settle = () => { const now = pos(); if ((now === last && !sliding()) || ++n > 14) { if (tourEl) tourEl.scrollIntoView({ block: "center" }); tourPlace(); $("tour").classList.remove("wait"); } else { last = now; tourT = setTimeout(settle, 70); } };
+    tourT = setTimeout(settle, 70);
+  }, moved ? 240 : 0);
+}
+function tourPlace() {
+  const S = TOUR[tourI], T = $("tour"), hole = $("tourHole"), box = $("tourBox"), W = innerWidth, H = innerHeight;
+  if (tourEl && !tourEl.isConnected) tourEl = document.querySelector(S.sel);   // 清單重畫後元素會換新的
+  const r = tourEl && tourEl.getBoundingClientRect(), on = !!(r && r.width);
+  T.classList.toggle("none", !on);
+  if (!on) {
+    Object.assign(hole.style, { left: W / 2 + "px", top: H / 2 + "px", width: 0, height: 0 });
+    Object.assign(box.style, { top: Math.round(H * .36) + "px", bottom: "auto" });
+    tourBlock(0, 0, 0, W, H); [1, 2, 3].forEach(n => tourBlock(n, 0, 0, 0, 0)); return;
+  }
+  const x = r.left - 6, y = r.top - 6, w = r.width + 12, h = r.height + 12, cx = r.left + r.width / 2, below = r.top + r.height / 2 < H / 2;
+  Object.assign(hole.style, { left: x + "px", top: y + "px", width: w + "px", height: h + "px" });
+  if (S.lock) { tourBlock(0, 0, 0, W, H); [1, 2, 3].forEach(n => tourBlock(n, 0, 0, 0, 0)); }
+  else { tourBlock(0, 0, 0, W, y); tourBlock(1, 0, y + h, W, H - y - h); tourBlock(2, 0, y, x, h); tourBlock(3, x + w, y, W - x - w, h); }
+  Object.assign(box.style, below ? { top: r.bottom + 27 + "px", bottom: "auto" } : { top: "auto", bottom: H - r.top + 27 + "px" });
+  box.classList.toggle("tup", !below);
+  let b = box.getBoundingClientRect();
+  if (b.top < 6) { Object.assign(box.style, { top: "6px", bottom: "auto" }); b = box.getBoundingClientRect(); }
+  else if (b.bottom > H - 6) { Object.assign(box.style, { top: "auto", bottom: "6px" }); b = box.getBoundingClientRect(); }
+  box.style.setProperty("--tx", Math.max(14, Math.min(b.width - 39, cx - b.left - 12.5)) + "px");
+}
+function tourEnd() { clearInterval(tourTick); clearTimeout(tourT); document.body.classList.remove("tour"); tourState(""); }
+$("tourBtn").onclick = () => {
+  document.body.classList.add("tour"); tourGo(0);
+  // 每 0.3 秒看一次：使用者照著做到了就下一步；不然只重新對位置（清單重畫、鍵盤彈出時框要跟上）
+  clearInterval(tourTick);
+  tourTick = setInterval(() => {
+    if ($("tour").classList.contains("wait")) return;
+    const S = TOUR[tourI]; if (S.ok && S.ok()) tourGo(tourI + 1); else tourPlace();
+  }, 300);
+};
+$("tourNext").onclick = () => tourGo(tourI + 1);
+$("tourSkip").onclick = tourEnd;
+
+// ---- 手機通知 ----
+// 裝成 App 時外殼提供 window.AndroidBridge；用瀏覽器開時沒有，通知不會跳、匯出改成下載＋複製
+const hasApp = () => !!window.AndroidBridge;
+// 把「開始日／到期日」換算成實際通知時刻（已套用換日時間：通知時間早於換日時間時，算在隔天凌晨）
+function notifyPlan() {
+  const N = M.notify || {}, by = {}, now = Date.now();
+  M.items.forEach(i => {
+    if (i.status === "done") return;
+    [[i.remind, "開始"], [i.due, "今天到期"]].forEach(([d, kind]) => {
+      if (!d || (kind === "開始" && i.due === i.remind)) return;   // 同一天又開始又到期：只列到期
+      const t = new Date(d + "T00:00:00"); t.setHours(N.hour == null ? 9 : N.hour);
+      if ((N.hour == null ? 9 : N.hour) < (M.dayStart == null ? 5 : M.dayStart)) t.setDate(t.getDate() + 1);
+      if (+t <= now) return;
+      // 每個事項一行：「今天到期：事項 | 說明」，到期的排在開始前面
+      const line = kind + "：" + i.title + (i.detail ? " | " + i.detail : "");
+      const b = by[+t] = by[+t] || { due: [], rem: [] };
+      (kind === "開始" ? b.rem : b.due).push(line);
+    });
+  });
+  return Object.keys(by).sort().map(at => ({ at: +at, text: by[at].due.concat(by[at].rem).join("\n") }));
+}
+function syncNotify() {
+  if (!hasApp()) return;
+  try { AndroidBridge.setNotifications(JSON.stringify(notifyPlan()), !!(M.notify && M.notify.on)); } catch (e) {}
+}
+const ntOn = $("ntOn"), ntHour = $("ntHour");
+ntHour.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad(h)}:00</option>`).join("");
+function showNotify() {
+  M.notify = Object.assign({ on: false, hour: 9 }, M.notify);
+  ntOn.checked = M.notify.on; ntHour.value = M.notify.hour;
+  $("ntHint").textContent = !hasApp() ? "網頁版不會跳通知，安卓 App 才有。" : M.notify.on
+    ? `有開始日或到期日的事項，當天 ${pad(M.notify.hour)}:00 左右通知一次。沒有的日子不會通知。` : "關閉中，不會通知。";
+}
+ntOn.onchange = () => {
+  M.notify.on = ntOn.checked; save(); showNotify();
+  if (M.notify.on && hasApp()) try { AndroidBridge.requestNotify(); } catch (e) {}
+};
+ntHour.onchange = () => { M.notify.hour = +ntHour.value; save(); showNotify(); };
+showNotify();
+if (!hasApp()) {
+  $("webNote").style.display = "block";
+  if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) $("wnAdd").style.display = "none";   // 已經加到主畫面
+}
+applyTheme(); applyCal();
+$("cals").addEventListener("click", e => {
+  const c = e.target.dataset.c; if (!c) return;
+  M.cal = c; save(); applyCal();
+});
+$("themes").addEventListener("click", e => {
+  const t = e.target.dataset.t; if (!t) return;
+  M.theme = t; save(); applyTheme();
+});
+
+// ---- 匯出／匯入 ----
+const backupName = () => `今日待辦_備份_${M.day}.json`;
+function showText(text) { const io = $("io"); io.readOnly = true; io.value = text; io.style.display = "block"; return io; }
+async function fallbackOut(name, text) {
+  // 網頁版（iPhone）：先用系統的分享選單，可以「儲存到檔案」或傳給別人；不支援或失敗才改成下載＋複製
+  try {
+    const f = new File([text], name, { type: "text/plain" });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  const io = showText(text);
+  try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" })); a.download = name; a.click(); } catch (e) {}
+  flash(await copyText(text, io) ? "已複製，也可從下方文字複製" : "請長按下方文字複製");
+}
+const exportList = () => {
+  const text = report(true) + (M.hist.length ? "\n\n【已完成紀錄】\n" + M.hist.map(h => `- ${h.date} ${h.project} | ${h.title}${h.prog ? "：" + h.prog : ""}`).join("\n") : "");
+  hasApp() ? AndroidBridge.shareText(text) : fallbackOut(`今日待辦_${M.day}.txt`, text);
+};
+$("exBtn").onclick = () => pick("匯出", [
+  ["分享備份檔", () => hasApp() ? AndroidBridge.share(backupName(), JSON.stringify(M)) : fallbackOut(backupName(), JSON.stringify(M))],
+  ["把備份檔存到手機", () => hasApp() ? AndroidBridge.saveFile(backupName(), JSON.stringify(M)) : fallbackOut(backupName(), JSON.stringify(M))],
+  ["匯出清單文字", exportList]
+]);
+$("imBtn").onclick = () => pick("匯入", [
+  ["選備份檔", () => hasApp() ? AndroidBridge.pickFile() : $("imPick").click()],
+  ["貼上備份文字", () => {
+    $("io").style.display = "none"; $("imText").value = ""; document.body.classList.add("imdlg"); setTimeout(() => $("imText").focus(), 100);
+  }]
+]);
+async function restore(text) {
+  let d; try { d = JSON.parse(text); } catch (e) {}
+  if (!d || !Array.isArray(d.items)) { flash("這不是今日待辦的備份"); return; }
+  if (!await ask(`用這份備份取代手機上現有的資料？\n備份內有 ${d.items.length} 項、已完成紀錄 ${(d.hist || []).length} 筆。`, "還原", true)) return;
+  M = Object.assign({ day: today(), dayStart: 5, notify: { on: false, hour: 9 }, items: [], hist: [], cats: null, pos: "left", view: { group: "status", filter: "all", off: {} } }, d);
+  ensureCats(); applyPos();
+  ds.value = M.dayStart; rollover(); save(); wasClear = isClear(); render(); showNotify(); applyTheme(); applyCal();
+  $("io").style.display = "none"; document.body.classList.remove("imdlg"); flash("已還原");
+}
+// 網頁安裝版：放在 https 網址時註冊離線快取（sw.js），沒網路也能開
+if (location.protocol === "https:" && "serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+window.onImportText = restore;                 // App 外殼選完檔案後呼叫
+window.onNative = msg => flash(String(msg));   // App 外殼回報結果（已儲存、沒有通知權限…）
+$("imPick").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(restore); e.target.value = ""; };
+$("imYes").onclick = () => restore($("imText").value);
+$("imNo").onclick = () => document.body.classList.remove("imdlg");
+
+// 手機上 App 常駐背景：回到畫面時檢查是否換日
+function checkDay() { if (rollover()) { wasClear = isClear(); render(); } }
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
+setInterval(checkDay, 60000);
+syncNotify();
+render();
+
+function confetti() {
+  const c = $("fx"), x = c.getContext("2d");
+  const W = c.width = innerWidth, H = c.height = innerHeight;
+  const colors = [["#ffb9b3", "#f48f87"], ["#ffd3a1", "#f6ae68"], ["#ffe066", "#f0c22e"],
+                  ["#bdeab5", "#8cd281"], ["#b1dcf7", "#7dbde8"], ["#d5c6f5", "#ae99e6"]];
+  const rnd = (a, b) => a + Math.random() * (b - a), k = Math.max(.8, H / 650), DUR = 4600;
+  const make = (side, ribbon) => {
+    const ang = rnd(35, 82) * Math.PI / 180, sp = rnd(ribbon ? 11 : 7, ribbon ? 19 : 20) * k;
+    return {
+      x: side ? W + 5 : -5, y: H * rnd(.6, .85), vx: Math.cos(ang) * sp * (side ? -1 : 1), vy: -Math.sin(ang) * sp,
+      w: rnd(5, 9), h: rnd(8, 15), r: rnd(0, 6), vr: rnd(-.12, .12), ph: rnd(0, 6),
+      tw: rnd(0, 6), vtw: rnd(.12, .24) * (Math.random() < .5 ? -1 : 1), rw: rnd(1.8, 3),
+      c: colors[Math.floor(Math.random() * colors.length)], ribbon, trail: [], delay: rnd(0, 350)
+    };
+  };
+  const P = [];
+  for (let s = 0; s < 2; s++) {
+    for (let n = 0; n < 60; n++) P.push(make(s, false));
+    for (let n = 0; n < 5; n++) P.push(make(s, true));
+  }
+  const t0 = performance.now();
+  (function tick(t) {
+    const e = t - t0;
+    x.clearRect(0, 0, W, H);
+    const out = Math.max(0, e - (DUR - 1400)) / 1000, g = (.26 + out * out * 2.2) * k;
+    x.globalAlpha = e > DUR - 400 ? Math.max(0, (DUR - e) / 400) : 1;
+    P.forEach(p => {
+      if (e < p.delay) return;
+      p.vx *= .985; p.vy = p.vy * (out ? 1 : .985) + g;
+      p.x += p.vx + Math.sin(e / 180 + p.ph) * (p.ribbon ? 1.6 : .6); p.y += p.vy; p.r += p.vr; p.tw += p.vtw;
+      if (p.ribbon) {
+        p.trail.push([p.x, p.y, p.tw]); if (p.trail.length > 34) p.trail.shift();
+        const T = p.trail, N = T.length, E = T.map((q, n) => {
+          const a = T[Math.max(0, n - 1)], b = T[Math.min(N - 1, n + 1)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+          const w = p.rw * Math.abs(Math.cos(q[2]));
+          return [q[0] - dy / l * w, q[1] + dx / l * w, q[0] + dy / l * w, q[1] - dx / l * w, Math.cos(q[2]) > 0];
+        });
+        for (let s = 0, n = 1; n <= N; n++) {
+          if (n < N && E[n][4] === E[s][4]) continue;
+          x.fillStyle = p.c[E[s][4] ? 0 : 1];
+          x.beginPath();
+          if (s > 0) x.moveTo(T[s - 1][0], T[s - 1][1]); else x.moveTo(E[s][0], E[s][1]);
+          for (let i = s; i < n; i++) x.lineTo(E[i][0], E[i][1]);
+          if (n < N) x.lineTo(T[n][0], T[n][1]);
+          for (let i = n - 1; i >= s; i--) x.lineTo(E[i][2], E[i][3]);
+          x.closePath(); x.fill();
+          s = n;
+        }
+      } else {
+        const f = Math.cos(p.tw);
+        x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c[f > 0 ? 0 : 1];
+        x.fillRect(-p.w / 2, -p.h / 2 * f, p.w, p.h * f); x.restore();
+      }
+    });
+    x.globalAlpha = 1;
+    if (e < DUR) requestAnimationFrame(tick); else x.clearRect(0, 0, W, H);
+  })(t0);
+}
+</script>
+</body>
+</html>
