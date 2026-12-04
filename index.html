@@ -149,7 +149,12 @@
   #settings { position: fixed; top: 0; bottom: 0; left: 0; width: 82%; max-width: 330px; background: var(--bg); overflow-y: auto;
     padding: calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
     transform: translateX(-102%); transition: transform .22s; border-right: 2.5px solid var(--accent); }
-  #setBack { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--accent-ink); background: none; border: 0; padding: 2px 0 12px; }
+  /* 返回固定在設定頁最下方，跟著按鈕位置靠左／中間／右 */
+  #setFoot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); margin: 14px -14px calc(-24px - env(safe-area-inset-bottom));
+    padding: 8px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); display: flex; }
+  body.pos-center #setFoot { justify-content: center; }
+  body.pos-right #setFoot { justify-content: flex-end; }
+  #setBack { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border: 0; border-radius: 10px; padding: 8px 16px; }
   .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
   .switch { appearance: none; -webkit-appearance: none; width: 46px; height: 26px; border-radius: 13px; background: #e6e2d0; position: relative; margin: 0; transition: background .15s; flex: none; }
   .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
@@ -161,7 +166,11 @@
   #settings h2:first-child { margin-top: 0; }
   #settings select { font: inherit; font-size: 15px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; }
   #settings .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
-  #menu { background: none; color: var(--ink); padding: 2px 4px 2px 0; font-size: 23px; line-height: 1; font-weight: 400; }
+  /* ☰：放在下方、＋ 的另一邊（左邊／中間時在右下，右邊時在左下），手指不用伸到最上面 */
+  #menu { position: fixed; right: 18px; bottom: calc(28px + env(safe-area-inset-bottom)); width: 46px; height: 46px; border-radius: 50%;
+    background: #fff; color: var(--ink); border: 1.5px solid var(--line); font-size: 21px; line-height: 1; font-weight: 400; box-shadow: 0 3px 9px rgba(60, 50, 20, .14); }
+  body.pos-right #menu { right: auto; left: 18px; }
+  body.nav #menu, body.set #menu, body.sheet #menu { display: none; }
   #scrim { position: fixed; inset: 0; background: rgba(59, 59, 64, .28); opacity: 0; pointer-events: none; transition: opacity .2s; }
   #drawer { position: fixed; top: 0; bottom: 0; left: 0; width: 82%; max-width: 330px; background: var(--bg); overflow-y: auto;
     padding: calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
@@ -215,6 +224,9 @@
   #fnote { display: none; font-size: 12.5px; color: var(--accent-ink); background: var(--accent-soft); border: 0; border-radius: 9px; padding: 5px 10px; margin-top: 8px; width: 100%; text-align: left; }
   #io { display: none; margin-top: 8px; min-height: 130px; font-size: 12.5px; }
   body.imdlg #imDlg { display: flex; }
+  body.hdlg #hDlg { display: flex; }
+  #hDlg input { margin-bottom: 6px; }
+  .hist div[data-h] { cursor: pointer; }
   #imText { width: 100%; min-height: 150px; font-size: 12.5px; }
   #dmsg { font-size: 12.5px; color: var(--pause); min-height: 18px; margin-top: 6px; }
   .sec .proj { font-size: 12.5px; letter-spacing: 0; }
@@ -222,6 +234,10 @@
   .row2 { display: flex; align-items: center; gap: 6px; margin-top: 7px; }
   .row2 .ctl { padding: 0; }
   .row2 .ops { margin: 0 0 0 auto; }
+  body.pos-left .row2 .ops { order: -1; margin: 0 auto 0 0; }
+  /* 修改時的 取消／儲存：照按鈕位置排（左邊＝儲存在左） */
+  body.pos-left .eops { flex-direction: row-reverse; justify-content: flex-end; }
+  body.pos-center .eops { justify-content: center; }
   .chip.pause { background: var(--pause-soft); color: var(--pause); }
   /* 「未開始」預設收合 */
   details.grp { margin-top: 0; }
@@ -254,6 +270,8 @@
   .cr-more { margin-top: 8px; }
   .cr-more .ops { justify-content: flex-start; }
   .fmsg { font-size: 12.5px; color: var(--pause); min-height: 18px; margin-top: 6px; }
+  #nmsg:empty, .emsg:empty { display: none; }
+  #nmsg, .emsg { min-height: 0; margin-top: 0; }
   #vcats button { color: var(--muted); }
   .wn { margin: 4px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
   .rows.r2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
@@ -293,7 +311,6 @@
 <body>
 <main>
   <header>
-    <button id="menu" aria-label="選單">☰</button>
     <h1>今日待辦<span id="day"></span></h1>
     <div class="count" id="count"></div>
     <button id="copy">複製</button>
@@ -325,8 +342,7 @@
   <button id="gear"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>設定</button>
 </aside>
 <aside id="settings">
-  <button id="setBack"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>返回</button>
-  <h2>整體色調</h2>
+    <h2>整體色調</h2>
   <div class="sw" id="themes" style="margin:2px 0 4px"></div>
   <h2>輔色</h2>
   <div class="sw" id="cals" style="margin:2px 0 4px"></div>
@@ -334,8 +350,8 @@
   <h2>分類</h2>
   <div class="rows"><button class="rowbtn" id="catBtn">分類設定<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button></div>
   <h2>按鈕位置</h2>
-  <div class="seg" id="posSeg"><button data-k="left">左下</button><button data-k="center">中間</button><button data-k="right">右下</button></div>
-  <div class="hint">＋ 按鈕和彈窗裡的「加入、取消」靠哪一邊。左下時加入在左、取消在右。</div>
+  <div class="seg" id="posSeg"><button data-k="left">左邊</button><button data-k="center">中間</button><button data-k="right">右邊</button></div>
+  <div class="hint">＋、☰ 和各按鈕靠哪一邊。選左邊時，加入／儲存在左、取消在右，事項展開後的修改／刪除也在左。</div>
   <h2>換日時間</h2>
   <select id="dayStart"></select>
   <div class="hint">過了這個時間才算新的一天。換日是自動的：完成的收進「已完成紀錄」，告一段落和改天的回到待辦。</div>
@@ -367,9 +383,11 @@
     <button class="rowbtn" id="tourBtn">使用教學</button>
     <button class="rowbtn" id="logBtn">開發紀錄<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button>
   </div>
-  <div class="hint" style="margin-top:18px">版本 1.10</div>
+  <div class="hint" style="margin-top:18px">版本 1.11</div>
+  <div id="setFoot"><button id="setBack"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>返回</button></div>
 </aside>
 <button id="fab" aria-label="新增事項">＋</button>
+<button id="menu" aria-label="選單">☰</button>
 <div id="sheet">
   <h2>新增事項</h2>
   <div class="form">
@@ -382,6 +400,7 @@
       <span>到期日</span><input type="date" id="ndue">
       <span>重複</span><select class="f" id="nrep"><option value="">不重複</option><option value="daily">每天</option><option value="weekday">每個工作天</option><option value="weekly">每週</option></select>
     </div>
+    <div class="fmsg" id="nmsg" style="grid-column:1/4"></div>
     <div class="acts"><button class="no" id="ncancel">取消</button><button class="yes" id="nadd">加入</button></div>
   </div>
 </div>
@@ -408,6 +427,14 @@
   <div class="hint">設計：Eileen｜程式：Claude</div>
   <div id="logList"></div>
   <div class="acts"><button class="no" id="logClose">返回</button></div>
+</div></div>
+<div id="hDlg" class="modal"><div class="box">
+  <h3>修改已完成紀錄</h3>
+  <div class="hint" id="hDate"></div>
+  <input type="text" id="hp" placeholder="分類" autocomplete="off">
+  <input type="text" id="ht" placeholder="事項" autocomplete="off">
+  <input type="text" id="hg" placeholder="進度（可不填）" autocomplete="off">
+  <div class="acts"><button class="no" id="hNo">取消</button><button class="no" id="hDel">刪除</button><button class="yes" id="hYes">儲存</button></div>
 </div></div>
 <div id="imDlg" class="modal"><div class="box">
   <h3>貼上備份文字</h3>
@@ -549,11 +576,12 @@ function row(i, noProj) {
       <input type="text" class="et ft" value="${esc(i.title)}" placeholder="事項" autocomplete="off">
       <input type="text" class="ed" style="grid-column:1/4" value="${esc(i.detail || "")}" placeholder="說明（可不填）" autocomplete="off">
       <div class="opt">
-        <span>開始日</span><input type="date" class="erem" value="${esc(i.remind || "")}">
-        <span>到期日</span><input type="date" class="edue" value="${esc(i.due || "")}">
+        <span>開始日</span><input type="date" class="erem" value="${esc(i.remind || "")}" max="${esc(i.due || "")}">
+        <span>到期日</span><input type="date" class="edue" value="${esc(i.due || "")}" min="${esc(i.remind || "")}">
         <span>重複</span><select class="f erep">${repOpts(i.repeat)}</select>
       </div>
-      <div class="ops"><button data-op="cancel">取消</button><button data-op="ok" style="color:var(--accent-ink);font-weight:700">儲存</button></div>
+      <div class="fmsg emsg" style="grid-column:1/4"></div>
+      <div class="ops eops"><button data-op="cancel">取消</button><button data-op="ok" style="color:var(--accent-ink);font-weight:700">儲存</button></div>
     </div></div>`;
   return `<div class="item ${v} ${i.open ? "open" : ""} ${groupOf(i) === 3 ? "future" : ""}" data-id="${i.id}">
     <input type="checkbox" ${v === "done" ? "checked" : ""}>
@@ -612,7 +640,7 @@ function render() {
   $("count").textContent = `${nDone} / ${n}`;
   $("bar").style.setProperty("--p", (n ? nDone / n * 100 : 0) + "%");
   // 側邊欄「顯示的分類」：目前清單裡有用到的分類，點一下切換顯示／隱藏
-  const used = [...new Set(M.items.map(i => i.project))].filter(p => (catOf(p) || {}).side !== false).sort((a, b) => catOrd(a) - catOrd(b));
+  const used = M.cats.filter(c => c.side !== false).map(c => c.name).sort((a, b) => catOrd(a) - catOrd(b));
   $("vcats").innerHTML = used.length ? used.map(p => {
     const c = PAL[(catOf(p) || {}).color || "yellow"];
     return `<button data-p="${esc(p)}" ${V.off[p] ? "" : `style="background:${c[0]};color:${c[1]};border-color:transparent;font-weight:700"`}>${esc(p)}</button>`;
@@ -630,7 +658,7 @@ function render() {
   $("chips").innerHTML = M.cats.filter(c => c.quick).slice(0, 12).map(c => `<button${tagStyle(c.name)}>${esc(c.name)}</button>`).join("");
   const hs = M.hist.filter(h => !V.off[h.project]);
   $("hist").innerHTML = hs.length
-    ? hs.slice(0, 60).map(h => `<div><b>${esc(h.date.slice(5).replace("-", "/"))}</b>${esc(h.project)}｜${esc(h.title)}${h.prog ? "：" + esc(h.prog) : ""}</div>`).join("")
+    ? hs.slice(0, 60).map(h => `<div data-h="${M.hist.indexOf(h)}"><b>${esc(h.date.slice(5).replace("-", "/"))}</b>${esc(h.project)}｜${esc(h.title)}${h.prog ? "：" + esc(h.prog) : ""}</div>`).join("")
     : `<div>${M.hist.length ? "顯示中的分類沒有已完成紀錄" : "完成的事項隔天會收到這裡"}</div>`;
   const clear = isClear();
   if (clear && !wasClear) confetti();
@@ -654,7 +682,8 @@ list.addEventListener("click", e => {
     if (k === "edit") editing = i.id;
     if (k === "cancel") editing = null;
     if (k === "ok") {
-      const t = el.querySelector(".et").value.trim();
+      const t = el.querySelector(".et").value.trim(), bad = badDates(el.querySelector(".erem").value, el.querySelector(".edue").value);
+      if (bad) { el.querySelector(".emsg").textContent = bad; return; }
       if (t) { i.title = t; i.project = el.querySelector(".ep").value.trim() || "其他"; i.detail = el.querySelector(".ed").value.trim();
         i.due = el.querySelector(".edue").value; i.remind = el.querySelector(".erem").value; i.repeat = el.querySelector(".erep").value;
         if (i.repeat === "weekly") i.anchor = i.remind || i.anchor || M.day; }
@@ -698,11 +727,20 @@ $("ask").onclick = e => { if (e.target.id === "ask") askClose(false); };
 const np = $("np"), nt = $("nt"), nd = $("nd");
 const sheet = on => { document.body.classList.toggle("sheet", on); if (on) { if (!document.body.classList.contains("tour")) setTimeout(() => nt.focus(), 250); } else document.activeElement && document.activeElement.blur(); };
 $("fab").onclick = () => sheet(true);
-const clearNew = () => { np.value = nt.value = nd.value = $("ndue").value = $("nrem").value = $("nrep").value = ""; };
+const clearNew = () => { np.value = nt.value = nd.value = $("ndue").value = $("nrem").value = $("nrep").value = $("nmsg").textContent = ""; $("ndue").min = $("nrem").max = ""; };
+// 日期防呆：開始日不能晚於到期日；日曆裡也先把不能選的日子擋掉
+const badDates = (rem, due) => rem && due && rem > due ? "開始日不能晚於到期日" : "";
+function linkDates(rem, due, msg) {
+  rem.max = due.value; due.min = rem.value;
+  if (msg) msg.textContent = badDates(rem.value, due.value);
+}
+["nrem", "ndue"].forEach(id => $(id).addEventListener("change", () => linkDates($("nrem"), $("ndue"), $("nmsg"))));
+list.addEventListener("change", e => { const f = e.target.closest(".edit"); if (f && e.target.type === "date") linkDates(f.querySelector(".erem"), f.querySelector(".edue"), f.querySelector(".emsg")); });
 $("ncancel").onclick = () => { clearNew(); sheet(false); };   // 取消：不保留這次輸入
 function addItem() {
   const t = nt.value.trim(); if (!t) { nt.focus(); return; }
-  const due = $("ndue").value, remind = $("nrem").value, repeat = $("nrep").value;
+  const due = $("ndue").value, remind = $("nrem").value, repeat = $("nrep").value, bad = badDates(remind, due);
+  if (bad) { $("nmsg").textContent = bad; return; }
   M.items.push({ id: "m" + Date.now(), project: np.value.trim() || "其他", title: t, detail: nd.value.trim(), status: "", prog: "",
                  due, remind, repeat, anchor: remind || M.day });
   clearNew(); save(); render(); sheet(false); flash("已加入");
@@ -717,6 +755,7 @@ window.onBack = () => {
   if (c.contains("ask")) { askClose(false); return 1; }
   if (c.contains("logdlg")) { c.remove("logdlg"); return 1; }
   if (c.contains("imdlg")) { c.remove("imdlg"); return 1; }
+  if (c.contains("hdlg")) { c.remove("hdlg"); return 1; }
   if (c.contains("pick")) { c.remove("pick"); return 1; }
   if (c.contains("toy")) { c.remove("toy"); return 1; }
   if (c.contains("catdlg")) { c.remove("catdlg"); return 1; }
@@ -899,8 +938,9 @@ toyBtn.addEventListener("contextmenu", e => e.preventDefault());
 
 // ---- 開發紀錄（新的版本加在最上面） ----
 const LOG = [
+  ["1.11", "2026/12/4", ["☰ 移到下方、＋ 的另一邊；設定的「返回」固定在最下方", "按鈕位置改名左邊／中間／右邊；修改、刪除、儲存、取消也照位置排", "側欄分類：設定裡開了就顯示，沒有事項也會列出", "已完成紀錄可以點開修改或刪除", "開始日不能晚於到期日", "使用教學加入近期預告的說明"]],
   ["1.10", "2026/12/3", ["新增網頁安裝版（iPhone、安卓）", "按鈕連按的手感更即時"]],
-  ["1.9", "2026/12/3", ["使用教學可以實際操作，加入新增、側邊欄、設定的說明", "分類可以選要不要放在側邊欄", "貼上備份文字改成彈窗", "近期預告：有開始日的事項只列開始日", "篩選後都完成時，提示其他分類還有待辦", "功能和按鈕上的字不能選取"]],
+  ["1.9", "2026/12/3", ["使用教學可以實際操作，加入新增、側邊欄、設定的說明", "分類可以選要不要放在側邊欄", "貼上備份文字改成彈窗", "近期預告：同時有開始日和到期日的事項，只列開始日", "篩選後都完成時，提示其他分類還有待辦", "功能和按鈕上的字不能選取"]],
   ["1.8", "2026/12/3", ["複製只複製畫面上顯示的事項", "「提醒日」改名「開始日」", "按鈕位置在左下時，加入在左、取消在右；取消會清空輸入", "分類篩選一併套用到近期預告、已完成紀錄", "新增按鈕、使用教學、開發紀錄"]],
   ["1.7", "2026/12/2", ["匯出／匯入選單改成霧面軟墊按鈕，顏色跟著整體色調", "按鈕先按下去再執行", "複製文字改用半形符號、減少空行"]],
   ["1.6", "2026/12/2", ["紫色主題調淺", "修正分類長按後無法拖曳", "複製改成依分類分段、加編號"]],
@@ -925,8 +965,9 @@ const has = k => document.body.classList.contains(k);
 const TOUR = [
   { st: "", sel: "#fab", text: "點 ＋ 新增事項。可以直接點點看。", ok: () => has("sheet") },
   { st: "sheet", sel: "#sheet", text: "填分類和事項就能加入，點快速標籤會直接帶入分類。開始日、到期日、重複可以不填。可以實際加一筆試試；按「取消」會清空這次輸入。", ok: () => !has("sheet") },
-  { st: "", sel: "#list .item input[type=checkbox]", text: "做完就打勾。完成的事項隔天會收進「已完成紀錄」。" },
+  { st: "", sel: "#list .item input[type=checkbox]", text: "做完就打勾。完成的事項隔天會收進「已完成紀錄」，在那裡點一下可以修改或刪除。" },
   { st: "", sel: "#list .item .text", text: "點事項可以展開：填最新進度、標「告一段落」或「改天」，也能修改或刪除。" },
+  { st: "", sel: "#upbox", text: "近期預告：之後幾天開始或到期的事項。有開始日的事項在開始前收在「未開始」，要修改就到「未開始」點開事項。" },
   { st: "", sel: "#copy", text: "「複製」會把畫面上顯示的事項複製成文字，可以貼到其他 App。" },
   { st: "", sel: "#menu", text: "點 ☰ 打開側邊欄。", ok: () => has("nav") },
   { st: "nav", sel: "#vgroup", text: "顯示方式：依狀態排，或依分類分組。" },
@@ -935,7 +976,7 @@ const TOUR = [
   { st: "nav", sel: "#gear", text: "點「設定」進設定頁。", ok: () => has("set") },
   { st: "set", sel: "#themes", text: "整體色調：點色塊換整個 App 的顏色。下面的輔色是日曆和打字游標的顏色。" },
   { st: "set", sel: "#catBtn", lock: 1, text: "分類設定：新增、改名、換色、長按拖曳排序，還有要不要放在快速標籤和側邊欄。" },
-  { st: "set", sel: "#posSeg", text: "按鈕位置：＋ 和彈窗裡的按鈕靠左、中間或右邊。" },
+  { st: "set", sel: "#posSeg", text: "按鈕位置：＋、☰ 和各按鈕靠左、中間或右邊。" },
   { st: "set", sel: "#dayStart", lock: 1, text: "換日時間：過了這個時間才算新的一天，完成的事項會自動收進紀錄。" },
   { st: "set", sel: "#ntOn", lock: 1, text: "手機通知：打開後，有開始日或到期日的事項當天會通知一次。" },
   { st: "set", sel: "#dataRow", lock: 1, text: "資料：「匯出」備份、「匯入」還原，換手機前記得先匯出。「按鈕」裡有一顆可愛的按鈕。" },
@@ -1103,6 +1144,25 @@ window.onNative = msg => flash(String(msg));   // App 外殼回報結果（已�
 $("imPick").onchange = e => { const f = e.target.files[0]; if (f) f.text().then(restore); e.target.value = ""; };
 $("imYes").onclick = () => restore($("imText").value);
 $("imNo").onclick = () => document.body.classList.remove("imdlg");
+// ---- 已完成紀錄：點一筆可以修改或刪除 ----
+let hEdit = null;
+$("hist").addEventListener("click", e => {
+  const r = e.target.closest("[data-h]"); if (!r) return;
+  hEdit = M.hist[+r.dataset.h]; if (!hEdit) return;
+  $("hDate").textContent = "完成日 " + hEdit.date.replace(/-/g, "/");
+  $("hp").value = hEdit.project; $("ht").value = hEdit.title; $("hg").value = hEdit.prog || "";
+  document.body.classList.add("hdlg");
+});
+const hClose = () => { hEdit = null; document.body.classList.remove("hdlg"); };
+$("hNo").onclick = hClose;
+$("hDlg").onclick = e => { if (e.target.id === "hDlg") hClose(); };
+$("hYes").onclick = () => {
+  const t = $("ht").value.trim(); if (!t) { $("ht").focus(); return; }
+  Object.assign(hEdit, { project: $("hp").value.trim() || "其他", title: t, prog: $("hg").value.trim() });
+  hClose(); save(); render(); flash("已修改");
+};
+$("hDel").onclick = () => { const h = hEdit; document.body.classList.remove("hdlg");
+  ask(`刪除已完成紀錄「${h.title}」？`, "刪除", true).then(ok => { if (ok) { M.hist = M.hist.filter(x => x !== h); save(); render(); } hEdit = null; }); };
 
 // 手機上 App 常駐背景：回到畫面時檢查是否換日
 function checkDay() { if (rollover()) { wasClear = isClear(); render(); } }
