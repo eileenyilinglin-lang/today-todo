@@ -151,7 +151,8 @@
     transform: translateX(-102%); transition: transform .22s; border-right: 2.5px solid var(--accent); }
   /* 返回固定在設定頁最下方，跟著按鈕位置靠左／中間／右 */
   #setFoot { position: sticky; bottom: calc(-24px - env(safe-area-inset-bottom)); margin: 14px -14px calc(-24px - env(safe-area-inset-bottom));
-    padding: 8px 14px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); display: flex; }
+    padding: 8px 14px calc(12px + env(safe-area-inset-bottom)); display: flex; pointer-events: none; }
+  #setFoot button { pointer-events: auto; box-shadow: 0 3px 9px rgba(60, 50, 20, .16); }
   body.pos-center #setFoot { justify-content: center; }
   body.pos-right #setFoot { justify-content: flex-end; }
   #setBack { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border: 0; border-radius: 10px; padding: 8px 16px; }
@@ -166,10 +167,11 @@
   #settings h2:first-child { margin-top: 0; }
   #settings select { font: inherit; font-size: 15px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 6px 10px; }
   #settings .hint { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
-  /* ☰：放在下方、＋ 的另一邊（左邊／中間時在右下，右邊時在左下），手指不用伸到最上面 */
-  #menu { position: fixed; right: 18px; bottom: calc(28px + env(safe-area-inset-bottom)); width: 46px; height: 46px; border-radius: 50%;
+  /* ☰：放在下方、緊鄰 ＋（左邊時在 ＋ 右邊，右邊時在 ＋ 左邊），手指不用伸到最上面 */
+  #menu { position: fixed; left: 90px; bottom: calc(28px + env(safe-area-inset-bottom)); width: 46px; height: 46px; border-radius: 50%;
     background: #fff; color: var(--ink); border: 1.5px solid var(--line); font-size: 21px; line-height: 1; font-weight: 400; box-shadow: 0 3px 9px rgba(60, 50, 20, .14); }
-  body.pos-right #menu { right: auto; left: 18px; }
+  body.pos-center #menu { left: calc(50% + 43px); }
+  body.pos-right #menu { left: auto; right: 90px; }
   body.nav #menu, body.set #menu, body.sheet #menu { display: none; }
   #scrim { position: fixed; inset: 0; background: rgba(59, 59, 64, .28); opacity: 0; pointer-events: none; transition: opacity .2s; }
   #drawer { position: fixed; top: 0; bottom: 0; left: 0; width: 82%; max-width: 330px; background: var(--bg); overflow-y: auto;
@@ -357,6 +359,7 @@
   <div class="hint">過了這個時間才算新的一天。換日是自動的：完成的收進「已完成紀錄」，告一段落和改天的回到待辦。</div>
   <h2>手機通知</h2>
   <div class="sw-row"><span>開始日、到期日當天通知</span><input type="checkbox" class="switch" id="ntOn"></div>
+  <div class="sw-row" style="margin-top:8px"><span>到期前每天通知</span><input type="checkbox" class="switch" id="ntDaily"></div>
   <div class="sw-row" style="margin-top:8px"><span>通知時間</span><select id="ntHour"></select></div>
   <div class="hint" id="ntHint"></div>
   <h2>資料</h2>
@@ -938,7 +941,7 @@ toyBtn.addEventListener("contextmenu", e => e.preventDefault());
 
 // ---- 開發紀錄（新的版本加在最上面） ----
 const LOG = [
-  ["1.11", "2026/12/4", ["☰ 移到下方、＋ 的另一邊；設定的「返回」固定在最下方", "按鈕位置改名左邊／中間／右邊；修改、刪除、儲存、取消也照位置排", "側欄分類：設定裡開了就顯示，沒有事項也會列出", "已完成紀錄可以點開修改或刪除", "開始日不能晚於到期日", "使用教學加入近期預告的說明"]],
+  ["1.11", "2026/12/4", ["☰ 移到下方、＋ 旁邊；設定的「返回」固定在最下方", "按鈕位置改名左邊／中間／右邊；修改、刪除、儲存、取消也照位置排", "側欄分類：設定裡開了就顯示，沒有事項也會列出", "已完成紀錄可以點開修改或刪除", "開始日不能晚於到期日", "使用教學加入近期預告的說明", "通知新增「到期前每天通知」"]],
   ["1.10", "2026/12/3", ["新增網頁安裝版（iPhone、安卓）", "按鈕連按的手感更即時"]],
   ["1.9", "2026/12/3", ["使用教學可以實際操作，加入新增、側邊欄、設定的說明", "分類可以選要不要放在側邊欄", "貼上備份文字改成彈窗", "近期預告：同時有開始日和到期日的事項，只列開始日", "篩選後都完成時，提示其他分類還有待辦", "功能和按鈕上的字不能選取"]],
   ["1.8", "2026/12/3", ["複製只複製畫面上顯示的事項", "「提醒日」改名「開始日」", "按鈕位置在左下時，加入在左、取消在右；取消會清空輸入", "分類篩選一併套用到近期預告、已完成紀錄", "新增按鈕、使用教學、開發紀錄"]],
@@ -978,7 +981,7 @@ const TOUR = [
   { st: "set", sel: "#catBtn", lock: 1, text: "分類設定：新增、改名、換色、長按拖曳排序，還有要不要放在快速標籤和側邊欄。" },
   { st: "set", sel: "#posSeg", text: "按鈕位置：＋、☰ 和各按鈕靠左、中間或右邊。" },
   { st: "set", sel: "#dayStart", lock: 1, text: "換日時間：過了這個時間才算新的一天，完成的事項會自動收進紀錄。" },
-  { st: "set", sel: "#ntOn", lock: 1, text: "手機通知：打開後，有開始日或到期日的事項當天會通知一次。" },
+  { st: "set", sel: "#ntOn", lock: 1, text: "手機通知：打開後，有開始日或到期日的事項當天會通知一次。再打開「到期前每天通知」，到期前每天都會提醒。" },
   { st: "set", sel: "#dataRow", lock: 1, text: "資料：「匯出」備份、「匯入」還原，換手機前記得先匯出。「按鈕」裡有一顆可愛的按鈕。" },
   { st: "", sel: null, text: "教學結束。想再看一次，到 ☰ → 設定 →「使用教學」。" }
 ];
@@ -1061,6 +1064,19 @@ function notifyPlan() {
       const b = by[+t] = by[+t] || { due: [], rem: [] };
       (kind === "開始" ? b.rem : b.due).push(line);
     });
+    // 到期前每天通知：開始日（沒填就從今天）隔天起，到到期日前一天，每天提醒「還有 N 天到期」
+    if (N.daily && i.due) {
+      let d = addDays(i.remind && i.remind > M.day ? i.remind : M.day, i.remind && i.remind > M.day ? 1 : 0);
+      for (let k = 0; d < i.due && k < 60; d = addDays(d, 1), k++) {
+        if (d === i.remind) continue;
+        const t = new Date(d + "T00:00:00"); t.setHours(N.hour == null ? 9 : N.hour);
+        if ((N.hour == null ? 9 : N.hour) < (M.dayStart == null ? 5 : M.dayStart)) t.setDate(t.getDate() + 1);
+        if (+t <= now) continue;
+        const left = Math.round((new Date(i.due + "T12:00:00") - new Date(d + "T12:00:00")) / 864e5);
+        const b = by[+t] = by[+t] || { due: [], rem: [] };
+        b.due.push(`還有 ${left} 天到期：` + i.title + (i.detail ? " | " + i.detail : ""));
+      }
+    }
   });
   return Object.keys(by).sort().map(at => ({ at: +at, text: by[at].due.concat(by[at].rem).join("\n") }));
 }
@@ -1072,14 +1088,15 @@ const ntOn = $("ntOn"), ntHour = $("ntHour");
 ntHour.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad(h)}:00</option>`).join("");
 function showNotify() {
   M.notify = Object.assign({ on: false, hour: 9 }, M.notify);
-  ntOn.checked = M.notify.on; ntHour.value = M.notify.hour;
+  ntOn.checked = M.notify.on; ntHour.value = M.notify.hour; $("ntDaily").checked = !!M.notify.daily;
   $("ntHint").textContent = !hasApp() ? "網頁版不會跳通知，安卓 App 才有。" : M.notify.on
-    ? `有開始日或到期日的事項，當天 ${pad(M.notify.hour)}:00 左右通知一次。沒有的日子不會通知。` : "關閉中，不會通知。";
+    ? `有開始日或到期日的事項，當天 ${pad(M.notify.hour)}:00 左右通知一次。` + (M.notify.daily ? "有到期日的事項，從開始日到到期前每天也會通知，打勾完成就停。" : "沒有的日子不會通知。") : "關閉中，不會通知。";
 }
 ntOn.onchange = () => {
   M.notify.on = ntOn.checked; save(); showNotify();
   if (M.notify.on && hasApp()) try { AndroidBridge.requestNotify(); } catch (e) {}
 };
+$("ntDaily").onchange = () => { M.notify.daily = $("ntDaily").checked; save(); showNotify(); };
 ntHour.onchange = () => { M.notify.hour = +ntHour.value; save(); showNotify(); };
 showNotify();
 if (!hasApp()) {
