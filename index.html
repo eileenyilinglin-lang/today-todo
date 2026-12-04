@@ -149,7 +149,7 @@
   #settings { position: fixed; top: 0; bottom: 0; left: 0; width: 82%; max-width: 330px; background: var(--bg); overflow-y: auto;
     padding: calc(16px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom));
     transform: translateX(-102%); transition: transform .22s; border-right: 2.5px solid var(--accent); }
-  #setBack { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--accent-ink); background: none; border: 0; padding: 2px 0 12px; }
+  #setBack, #navBack { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--accent-ink); background: none; border: 0; padding: 2px 0 12px; }
   .sw-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 15px; }
   .switch { appearance: none; -webkit-appearance: none; width: 46px; height: 26px; border-radius: 13px; background: #e6e2d0; position: relative; margin: 0; transition: background .15s; flex: none; }
   .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
@@ -325,6 +325,7 @@
 </main>
 <div id="scrim"></div>
 <aside id="drawer">
+  <button id="navBack"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>返回</button>
   <h2>顯示方式</h2>
   <div class="seg" id="vgroup"><button data-k="status">依狀態</button><button data-k="project">依分類</button></div>
   <h2>篩選</h2>
@@ -792,6 +793,7 @@ const nav = on => document.body.classList.toggle("nav", on);
 $("menu").onclick = () => nav(true);
 $("scrim").onclick = () => { nav(false); document.body.classList.remove("set"); sheet(false); };
 $("setBack").onclick = () => document.body.classList.remove("set");
+$("navBack").onclick = () => nav(false);
 // ---- 設定（齒輪） ----
 const ds = $("dayStart");
 ds.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${pad(h)}:00</option>`).join("");
@@ -931,7 +933,7 @@ toyBtn.addEventListener("contextmenu", e => e.preventDefault());
 
 // ---- 開發紀錄（新的版本加在最上面） ----
 const LOG = [
-  ["1.12", "2026/12/4", ["事項可以設定「到期前每天通知」", "使用教學可以回上一步"]],
+  ["1.12", "2026/12/4", ["事項可以設定「到期前每天通知」", "使用教學可以回上一步", "側邊欄加「返回」"]],
   ["1.11", "2026/12/4", ["修改、刪除、儲存、取消照按鈕位置排", "側欄分類：開了就顯示", "已完成紀錄可以修改、刪除", "開始日不能晚於到期日"]],
   ["1.10", "2026/12/3", ["新增網頁安裝版（iPhone、安卓）", "按鈕連按的手感更即時"]],
   ["1.9", "2026/12/3", ["使用教學可以實際操作，加入新增、側邊欄、設定的說明", "分類可以選要不要放在側邊欄", "貼上備份文字改成彈窗", "近期預告：同時有開始日和到期日的事項，只列開始日", "篩選後都完成時，提示其他分類還有待辦", "功能和按鈕上的字不能選取"]],
