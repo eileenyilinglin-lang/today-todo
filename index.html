@@ -364,7 +364,7 @@
   <div id="dmsg" class="fmsg"></div>
   <div id="webNote" style="display:none">
     <h2>網頁版說明</h2>
-    <div class="hint" style="margin-top:0">和安卓 App 的差別：</div>
+    <div class="hint" style="margin-top:0">和 App 版的差別：</div>
     <ul class="wn">
       <li>不會跳通知。</li>
       <li id="wnOut"></li>
@@ -935,7 +935,7 @@ toyBtn.addEventListener("contextmenu", e => e.preventDefault());
 const LOG = [
   ["1.12", "2026/12/4", ["事項可以設定「到期前每天通知」", "使用教學可以回上一步", "側邊欄加「返回」"]],
   ["1.11", "2026/12/4", ["修改、刪除、儲存、取消照按鈕位置排", "側欄分類：開了就顯示", "已完成紀錄可以修改、刪除", "開始日不能晚於到期日"]],
-  ["1.10", "2026/12/3", ["新增網頁安裝版（iPhone、安卓）", "按鈕連按的手感更即時"]],
+  ["1.10", "2026/12/3", ["新增網頁安裝版（iOS、Android）", "按鈕連按的手感更即時"]],
   ["1.9", "2026/12/3", ["使用教學可以實際操作，加入新增、側邊欄、設定的說明", "分類可以選要不要放在側邊欄", "貼上備份文字改成彈窗", "近期預告：同時有開始日和到期日的事項，只列開始日", "篩選後都完成時，提示其他分類還有待辦", "功能和按鈕上的字不能選取"]],
   ["1.8", "2026/12/3", ["複製只複製畫面上顯示的事項", "「提醒日」改名「開始日」", "按鈕位置在左下時，加入在左、取消在右；取消會清空輸入", "分類篩選一併套用到近期預告、已完成紀錄", "新增按鈕、使用教學、開發紀錄"]],
   ["1.7", "2026/12/2", ["匯出／匯入選單改成霧面軟墊按鈕，顏色跟著整體色調", "按鈕先按下去再執行", "複製文字改用半形符號、減少空行"]],
@@ -1083,7 +1083,7 @@ ntHour.innerHTML = Array.from({ length: 24 }, (_, h) => `<option value="${h}">${
 function showNotify() {
   M.notify = Object.assign({ on: false, hour: 9 }, M.notify);
   ntOn.checked = M.notify.on; ntHour.value = M.notify.hour;
-  $("ntHint").textContent = !hasApp() ? "網頁版不會跳通知，安卓 App 才有。" : M.notify.on
+  $("ntHint").textContent = !hasApp() ? "網頁版不會跳通知，App 版才有。" : M.notify.on
     ? `有開始日或到期日的事項，當天 ${pad(M.notify.hour)}:00 左右通知一次。事項的「通知」選「到期前每天」的話，從開始日到到期日每天都會通知，打勾完成就停。` : "關閉中，不會通知。";
 }
 ntOn.onchange = () => {
@@ -1095,7 +1095,7 @@ showNotify();
 if (!hasApp()) {
   $("webNote").style.display = "block";
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);   // 說明依手機顯示：iPhone 用 Safari，安卓用 Chrome
-  $("wnOut").textContent = ios ? "匯出會打開 iPhone 的分享選單，選「儲存到檔案」就能存備份。" : "匯出會打開手機的分享選單，可以存成檔案或傳給別人。";
+  $("wnOut").textContent = ios ? "匯出會打開 iOS 的分享選單，選「儲存到檔案」就能存備份。" : "匯出會打開手機的分享選單，可以存成檔案或傳給別人。";
   $("wnAdd").textContent = ios ? "還沒加到主畫面的話：用 Safari 開這個網址，點分享 →「加入主畫面」。"
     : "還沒加到主畫面的話：用 Chrome 開這個網址，點右上角 ⋮ →「加到主畫面」或「安裝應用程式」。";
   if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) $("wnAdd").style.display = "none";   // 已經加到主畫面
