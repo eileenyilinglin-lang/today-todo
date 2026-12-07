@@ -141,6 +141,8 @@
   .up { padding: 6px 10px; }
   .up div { display: grid; grid-template-columns: 78px 1fr; gap: 8px; padding: 3px 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
   .up b { color: var(--ink); font-weight: 600; }
+  .upi { cursor: pointer; border-radius: 5px; }
+  .upi:active { background: var(--accent-soft); }
   .cat-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
   .cat-row:last-child { border-bottom: 0; }
   /* 側邊操作欄 */
@@ -324,7 +326,8 @@
   body.soft .ctl button.on[data-v=later] { --rim: color-mix(in srgb, var(--later) 35%, var(--later-soft)); }
   body.soft #fab { background: var(--btn); transition: transform .08s, box-shadow .08s;
     box-shadow: inset 0 2.5px 1px rgba(255, 255, 255, .3), inset 0 4px 5px rgba(255, 255, 255, .35), inset 0 -6px 4px var(--btn-lo), 0 5px 10px rgba(60, 50, 20, .22); }
-  body.soft #fab:active { transform: translateY(2px) scale(.98); box-shadow: inset 0 2px 3px rgba(255, 255, 255, .3), inset 0 -4px 3px var(--btn-lo), 0 2px 4px rgba(60, 50, 20, .16); }
+  body.soft button.down { transform: translateY(1.5px); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .35), inset 0 -1.5px 1.5px var(--rim, var(--rim-l)), 0 1px 2px rgba(60, 50, 20, .12); }
+  body.soft #fab:active, body.soft #fab.down { transform: translateY(2px) scale(.98); box-shadow: inset 0 2px 3px rgba(255, 255, 255, .3), inset 0 -4px 3px var(--btn-lo), 0 2px 4px rgba(60, 50, 20, .16); }
   body.soft .item input[type=checkbox] { border: 0; background-color: #fff;
     box-shadow: inset 0 1.5px .5px rgba(255, 255, 255, .6), inset 0 0 0 1px #ebe6d4, inset 0 -3px 2px var(--rim-l), 0 1.5px 3px rgba(60, 50, 20, .16); }
   body.soft .item input[type=checkbox]:checked { background-color: var(--btn);
@@ -373,21 +376,18 @@
   <div class="sw" id="themes" style="margin:2px 0 4px"></div>
   <h2 data-tip="cal">輔色</h2>
   <div class="sw" id="cals" style="margin:2px 0 4px"></div>
-  <div class="hint">日曆、打字游標顏色等等。</div>
   <h2 data-tip="cat">分類</h2>
   <div class="rows"><button class="rowbtn" id="catBtn">分類設定<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button></div>
   <h2 data-tip="btn">按鈕風格</h2>
   <div class="seg" id="styleSeg"><button data-k="flat">平面</button><button data-k="soft">立體</button></div>
   <h2 data-tip="pos">按鈕位置</h2>
   <div class="seg" id="posSeg"><button data-k="left">左邊</button><button data-k="center">中間</button><button data-k="right">右邊</button></div>
-  <div class="hint">＋ 和各按鈕靠哪一邊。</div>
   <h2 data-tip="day">換日時間</h2>
   <select id="dayStart"></select>
-  <div class="hint">過了這個時間才算新的一天。</div>
   <h2 data-tip="nt">手機通知</h2>
   <div class="sw-row"><span>開啟通知</span><input type="checkbox" class="switch" id="ntOn"></div>
   <div class="sw-row" style="margin-top:8px"><span>通知時間</span><select id="ntHour"></select></div>
-  <div class="hint" id="ntHint"></div>
+  <div class="hint" id="ntHint" hidden></div>
   <h2 data-tip="data">資料</h2>
   <div class="rows r3" id="dataRow">
     <button class="rowbtn" id="exBtn">匯出<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button>
@@ -399,7 +399,6 @@
   <div id="dmsg" class="fmsg"></div>
   <div id="webNote" style="display:none">
     <h2 data-tip="web">網頁版說明</h2>
-    <div class="hint" style="margin-top:0">不會跳通知；資料存在瀏覽器裡，請定期匯出。</div>
     <ul class="wn" id="wnList" hidden>
       <li>不會跳通知。</li>
       <li id="wnOut"></li>
@@ -412,7 +411,7 @@
     <button class="rowbtn" id="tourBtn">使用教學</button>
     <button class="rowbtn" id="logBtn">開發紀錄<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button>
   </div>
-  <div class="hint" style="margin-top:18px">版本 1.13</div>
+  <div class="hint" style="margin-top:18px">版本 1.14</div>
 </aside>
 <button id="fab" aria-label="新增事項">＋</button>
 <div id="sheet">
@@ -687,11 +686,12 @@ function render() {
   const up = {};
   M.items.forEach(i => {
     if (i.status === "done" || V.off[i.project]) return;
-    if (i.remind && i.remind > M.day) (up[i.remind] = up[i.remind] || []).push(i.title);
-    else if (i.due && i.due > M.day) (up[i.due] = up[i.due] || []).push(i.title + " 到期");
+    const s = `<span class="upi" data-id="${i.id}">${esc(i.title)}`;
+    if (i.remind && i.remind > M.day) (up[i.remind] = up[i.remind] || []).push(s + "</span>");
+    else if (i.due && i.due > M.day) (up[i.due] = up[i.due] || []).push(s + " 到期</span>");
   });
   const upDays = Object.keys(up).sort().slice(0, 5);
-  $("up").innerHTML = upDays.length ? upDays.map(d => `<div><b>${labelOf(d)}</b><span>${up[d].map(esc).join("｜")}</span></div>`).join("")
+  $("up").innerHTML = upDays.length ? upDays.map(d => `<div><b>${labelOf(d)}</b><span>${up[d].join("｜")}</span></div>`).join("")
     : '<div style="display:block">設了開始日或到期日的事項會列在這裡</div>';
   $("chips").innerHTML = M.cats.filter(c => c.quick).slice(0, 12).map(c => `<button${tagStyle(c.name)}>${esc(c.name)}</button>`).join("");
   const hs = M.hist.filter(h => !V.off[h.project]);
@@ -736,6 +736,15 @@ list.addEventListener("click", e => {
   } else if (e.target.closest(".text")) {
     i.open = !i.open; save(); render();
   }
+});
+// 近期預告：點事項 → 在清單裡打開修改（在「未開始」就展開它；被篩選擋住就改回全部）
+$("up").addEventListener("click", e => {
+  const u = e.target.closest(".upi"); if (!u) return;
+  const i = M.items.find(x => x.id === u.dataset.id); if (!i) return;
+  if (M.view.filter !== "all" && fkey(i) !== M.view.filter) { M.view.filter = "all"; save(); }
+  if (groupOf(i) === 3) futOpen = true;
+  editing = i.id; render();
+  const f = list.querySelector(".edit"); if (f) { f.scrollIntoView({ block: "center" }); f.querySelector(".et").focus(); }
 });
 list.addEventListener("toggle", e => { if (e.target.classList && e.target.classList.contains("grp")) futOpen = e.target.open; }, true);
 list.addEventListener("input", e => {
@@ -882,6 +891,18 @@ function applyStyle() {
   document.body.classList.toggle("soft", k === "soft");
   document.querySelectorAll("#styleSeg button").forEach(b => b.classList.toggle("on", b.dataset.k === k));
 }
+// 立體時，按完會換畫面／重畫的按鈕：先停在按下去的樣子，彈回來之後才動作（同匯出選單）
+const SLOW = "#fab, #gear, .rowbtn, .acts button, .tfoot button, .ops button, .ctl button, #vgroup button, #vfilter button, #vcats button, #styleSeg button, #posSeg button";
+let slowReplay = null;
+document.addEventListener("click", e => {
+  if (!document.body.classList.contains("soft")) return;
+  const b = e.target.closest && e.target.closest(SLOW); if (!b || b === slowReplay) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (b.classList.contains("down")) return;
+  b.classList.add("down");
+  setTimeout(() => b.classList.remove("down"), 140);
+  setTimeout(() => { if (!b.isConnected) return; slowReplay = b; b.click(); slowReplay = null; }, 300);
+}, true);
 $("styleSeg").addEventListener("click", e => { const k = e.target.dataset.k; if (!k) return; M.btnStyle = k; save(); applyStyle(); });
 applyStyle();
 $("posSeg").addEventListener("click", e => { const k = e.target.dataset.k; if (!k) return; M.pos = k; save(); applyPos(); });
@@ -1005,6 +1026,7 @@ toyBtn.addEventListener("contextmenu", e => e.preventDefault());
 
 // ---- 開發紀錄（新的版本加在最上面） ----
 const LOG = [
+  ["1.14", "2026/12/7", ["立體按鈕按下去會先彈回再動作", "近期預告的事項點了可以直接修改", "設定拿掉一行說明，改點 ? 看"]],
   ["1.13", "2026/12/7", ["設定的說明精簡成一行，點標題看詳細說明", "按鈕風格：平面／立體", "重複事項：有到期日的到期後結束，每次出現都通知", "通知可以選「到期前每週」"]],
   ["1.12", "2026/12/4", ["事項可以設定「到期前每天通知」", "使用教學可以回上一步", "側邊欄加「返回」"]],
   ["1.11", "2026/12/4", ["修改、刪除、儲存、取消照按鈕位置排", "側欄分類：開了就顯示", "已完成紀錄可以修改、刪除", "開始日不能晚於到期日"]],
@@ -1036,7 +1058,7 @@ const TOUR = [
   { st: "sheet", sel: "#sheet", text: "填分類和事項就能加入，點快速標籤會直接帶入分類。其他都可以不填：\n・重複：每天、每個工作天或每週出現；有到期日的，到到期日為止\n・通知：當天，或到期前每天／每週提醒\n「每週」以開始日的星期幾為準：要每週幾，就在日曆點一個那個星期幾的日期當開始日。\n可以實際加一筆試試；按「取消」會清空這次輸入。", ok: () => !has("sheet") },
   { st: "", sel: "#list .item input[type=checkbox]", text: "做完就打勾。完成的事項隔天會收進「已完成紀錄」，在那裡點一下可以修改或刪除。" },
   { st: "", sel: "#list .item .text", text: "點事項可以展開：填最新進度、標「告一段落」或「改天」，也能修改或刪除。" },
-  { st: "", sel: "#upbox", text: "近期預告：之後幾天開始或到期的事項。有開始日的事項在開始前收在「未開始」，要修改就到「未開始」點開事項。" },
+  { st: "", sel: "#upbox", text: "近期預告：之後幾天開始或到期的事項。點事項可以直接修改。" },
   { st: "", sel: "#copy", text: "「複製」會把畫面上顯示的事項複製成文字，可以貼到其他 App。" },
   { st: "", sel: "#menu", text: "點 ☰ 打開側邊欄。", ok: () => has("nav") },
   { st: "nav", sel: "#vgroup", text: "顯示方式：依狀態排，或依分類分組。" },
