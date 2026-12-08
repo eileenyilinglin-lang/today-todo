@@ -411,7 +411,7 @@
     <button class="rowbtn" id="tourBtn">使用教學</button>
     <button class="rowbtn" id="logBtn">開發紀錄<svg class="pop" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg></button>
   </div>
-  <div class="hint" style="margin-top:18px">版本 1.14</div>
+  <div class="hint" style="margin-top:18px">版本 1.15</div>
 </aside>
 <button id="fab" aria-label="新增事項">＋</button>
 <div id="sheet">
@@ -643,7 +643,6 @@ function render() {
   ensureCats();
   const g = [[], [], [], []], V = M.view, offN = Object.keys(V.off).length;
   const shown = M.items.filter(i => (V.filter === "all" || fkey(i) === V.filter) && !V.off[i.project]);
-  const urgent = i => i.due && i.due <= M.day ? 0 : 1;   // 今天到期／逾期的排最前面
   M.items.forEach(i => g[groupOf(i)].push(i));
   const names = ["待辦", "今日完成", "改天", "未開始"];
   let html;
@@ -652,12 +651,12 @@ function render() {
   else if (V.group === "project") {
     // 依專案分類：每個專案一張卡，卡內照 待辦 → 完成 → 改天
     html = [...new Set(shown.map(i => i.project))].sort((a, b) => catOrd(a) - catOrd(b)).map(p => {
-      const items = shown.filter(i => i.project === p).sort((a, b) => groupOf(a) - groupOf(b) || urgent(a) - urgent(b));
+      const items = shown.filter(i => i.project === p).sort((a, b) => groupOf(a) - groupOf(b) || byDue(a, b));
       return `<div class="sec"><span class="proj"${tagStyle(p)}>${esc(p)}</span>${items.length}</div><div class="card ${items.some(i => groupOf(i) === 0) ? "todo" : ""}">${items.map(i => row(i, true)).join("")}</div>`;
     }).join("");
   } else {
     html = [0, 1, 2, 3].map(n => {
-      const items = shown.filter(i => groupOf(i) === n); if (n === 0) items.sort((a, b) => urgent(a) - urgent(b));
+      const items = shown.filter(i => groupOf(i) === n); if (n === 0) items.sort(byDue);
       if (!items.length) return "";
       const card = `<div class="card ${n === 0 ? "todo" : ""}">${items.map(i => row(i)).join("")}</div>`;
       // 「未開始」預設收合，點標題展開
@@ -817,13 +816,17 @@ window.onBack = () => {
 // 只複製目前畫面顯示的：套用側邊欄的篩選和分類；篩選是「全部」時只列待辦。
 // 格式：【分類】底下「1. 事項 | 說明 | 期限 12/4」；分類之間空一行，符號都用半形。all = 連完成、改天、未開始的也列（匯出用）
 function report(all) {
-  const urgent = i => i.due && i.due <= M.day ? 0 : 1;
   const V = M.view;
   const items = M.items.filter(i => all || (!V.off[i.project] && (V.filter === "all" ? groupOf(i) === 0 : fkey(i) === V.filter)));
   return [...new Set(items.map(i => i.project))].sort((a, b) => catOrd(a) - catOrd(b)).map(p =>
-    `【${p}】\n` + items.filter(i => i.project === p).sort((a, b) => urgent(a) - urgent(b))
+    `【${p}】\n` + items.filter(i => i.project === p).sort(byDue)
       .map((i, n) => `${n + 1}. ` + [i.title, i.detail, i.due ? "期限 " + md(i.due) : ""].filter(Boolean).join(" | ")).join("\n")
   ).join("\n\n");
+}
+// 排序：今天到期／逾期 → 每天重複 → 其他；同一級內依到期日先後，沒有到期日的排最後
+function byDue(a, b) {
+  const lv = i => i.due && i.due <= M.day ? 0 : i.repeat === "daily" || i.repeat === "weekday" ? 1 : 2;
+  return lv(a) - lv(b) || (a.due || "9999").localeCompare(b.due || "9999");
 }
 let flashT;
 function flash(text) {
@@ -1026,6 +1029,7 @@ toyBtn.addEventListener("contextmenu", e => e.preventDefault());
 
 // ---- 開發紀錄（新的版本加在最上面） ----
 const LOG = [
+  ["1.15", "2026/12/8", ["待辦排序：今天到期 → 每天 → 依到期日先後"]],
   ["1.14", "2026/12/7", ["立體按鈕按下去會先彈回再動作", "近期預告的事項點了可以直接修改", "設定拿掉一行說明，改點 ? 看"]],
   ["1.13", "2026/12/7", ["設定的說明精簡成一行，點標題看詳細說明", "按鈕風格：平面／立體", "重複事項：有到期日的到期後結束，每次出現都通知", "通知可以選「到期前每週」"]],
   ["1.12", "2026/12/4", ["事項可以設定「到期前每天通知」", "使用教學可以回上一步", "側邊欄加「返回」"]],
